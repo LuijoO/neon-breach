@@ -1,4 +1,4 @@
-// 6 distinct cyberpunk enemy archetypes with telegraphed attacks and wave spawning
+// UMBRAL 70 — 6 Post-Apocalyptic Psychic Ruin Enemy Archetypes
 import {
   angleBetween,
   clamp,
@@ -10,66 +10,66 @@ import { ROOM_W, ROOM_H, WALL_T } from '../dungeon/generator.js';
 
 export const ENEMY_SPECS = {
   stalker: {
-    name: 'Stalker Drone',
+    name: 'Acechador Cefálico',
     radius: 14,
     hp: 42,
     speed: 175,
-    color: '#ff2a85',
+    color: '#ff3b6b',
     glow: 'magenta',
     contactDmg: 14,
     credits: 6,
     shape: 'diamond',
   },
   sentinel: {
-    name: 'Pulse Sentinel',
+    name: 'Custodio de Estasis',
     radius: 16,
     hp: 58,
     speed: 112,
-    color: '#ff7b00',
+    color: '#ff7b24',
     glow: 'orange',
     contactDmg: 12,
     credits: 8,
     shape: 'hex',
   },
   sniper: {
-    name: 'Rail Sniper',
+    name: 'Ojo de Fractura',
     radius: 15,
     hp: 46,
     speed: 95,
-    color: '#ff1e56',
+    color: '#ff2454',
     glow: 'red',
     contactDmg: 12,
     credits: 10,
     shape: 'tri',
   },
   turret: {
-    name: 'Nova Turret',
+    name: 'Baliza Resonante',
     radius: 19,
     hp: 88,
     speed: 0,
-    color: '#d946ef',
+    color: '#c060ff',
     glow: 'violet',
     contactDmg: 15,
     credits: 10,
     shape: 'oct',
   },
   swarmer: {
-    name: 'Volatile Orb',
+    name: 'Enjambre Sináptico',
     radius: 12,
     hp: 28,
-    speed: 210,
-    color: '#ffb800',
+    speed: 205,
+    color: '#ffd166',
     glow: 'amber',
-    contactDmg: 20,
+    contactDmg: 18,
     credits: 5,
     shape: 'orb',
   },
   enforcer: {
-    name: 'Aegis Enforcer',
+    name: 'Precursor Blindado',
     radius: 22,
     hp: 135,
     speed: 88,
-    color: '#f43f5e',
+    color: '#e11d48',
     glow: 'magenta',
     contactDmg: 18,
     credits: 14,
@@ -104,12 +104,12 @@ export function createEnemy(type, x, y, floor) {
     aiTimer: 0.5 + Math.random() * 0.9,
     burstLeft: 0,
     burstTimer: 0,
-    telegraph: null, // { type: 'laser'|'lunge', timer, maxTimer, angle, tx, ty }
+    telegraph: null,
     hitFlash: 0,
     chillTimer: 0,
     stunTimer: 0,
     orbitalHitCd: 0,
-    spawnWarmup: 0.55, // Teleport-in telegraph before acting
+    spawnWarmup: 0.55,
   };
 }
 
@@ -168,7 +168,6 @@ export function updateEnemy(e, dt, player, room, game) {
   if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
   if (e.orbitalHitCd > 0) e.orbitalHitCd = Math.max(0, e.orbitalHitCd - dt);
 
-  // Decay knockback
   const kbDecay = Math.pow(0.84, dt * 60);
   e.kbX *= kbDecay;
   e.kbY *= kbDecay;
@@ -202,12 +201,10 @@ export function updateEnemy(e, dt, player, room, game) {
   e.x += (e.vx + e.kbX) * dt;
   e.y += (e.vy + e.kbY) * dt;
 
-  // Room wall bounds
   const pad = WALL_T + e.radius;
   e.x = clamp(e.x, pad, ROOM_W - pad);
   e.y = clamp(e.y, pad, ROOM_H - pad);
 
-  // Obstacles collision
   for (const obs of room.obstacles) {
     resolveCircleRect(e, obs);
   }
@@ -224,7 +221,7 @@ function updateStalker(e, dt, ang, d, speedMult, game) {
       e.kbY += Math.sin(a) * 520;
       e.telegraph = null;
       e.aiTimer = 1.65;
-      game.fx.spawnBurst(e.x, e.y, 6, { color: '#ff2a85', glow: 'magenta', speedMax: 160 });
+      game.fx.spawnBurst(e.x, e.y, 6, { color: '#ff3b6b', glow: 'magenta', speedMax: 160 });
     }
     return;
   }
@@ -240,7 +237,6 @@ function updateStalker(e, dt, ang, d, speedMult, game) {
 
 function updateSentinel(e, dt, ang, d, speedMult, player, room, game) {
   e.angle = ang;
-  // Maintain mid-range strafe
   let moveAng = ang;
   let spd = e.speed;
   if (d < 190) {
@@ -266,7 +262,7 @@ function updateSentinel(e, dt, ang, d, speedMult, player, room, game) {
         vy: Math.sin(ang + spread) * 340,
         radius: 5.5,
         damage: 12,
-        color: '#ff7b00',
+        color: '#ff7b24',
         glow: 'orange',
         rangeLeft: 640,
       });
@@ -287,7 +283,6 @@ function updateSniper(e, dt, ang, d, speedMult, player, room, game) {
     e.vx *= 0.78;
     e.vy *= 0.78;
     e.telegraph.timer -= dt;
-    // Track slowly early, lock-in during final 0.25s so player can dodge!
     if (e.telegraph.timer > 0.25) {
       e.telegraph.angle = ang;
       e.angle = ang;
@@ -304,11 +299,11 @@ function updateSniper(e, dt, ang, d, speedMult, player, room, game) {
         vy: Math.sin(a) * 760,
         radius: 5,
         damage: 18,
-        color: '#ff1e56',
+        color: '#ff2454',
         glow: 'red',
         rangeLeft: 950,
       });
-      game.fx.spawnBurst(e.x, e.y, 7, { color: '#ff1e56', glow: 'red', angle: a, spread: 0.4 });
+      game.fx.spawnBurst(e.x, e.y, 7, { color: '#ff2454', glow: 'red', angle: a, spread: 0.4 });
     }
     return;
   }
@@ -342,7 +337,7 @@ function updateTurret(e, dt, ang, speedMult, game) {
         vy: Math.sin(a) * 255,
         radius: 5.5,
         damage: 13,
-        color: '#d946ef',
+        color: '#c060ff',
         glow: 'violet',
         rangeLeft: 660,
       });
@@ -370,7 +365,7 @@ function updateEnforcer(e, dt, ang, d, speedMult, game) {
         vy: Math.sin(a) * 310,
         radius: 6,
         damage: 14,
-        color: '#ff2a85',
+        color: '#ff3b6b',
         glow: 'magenta',
         rangeLeft: 560,
       });

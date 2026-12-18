@@ -101,7 +101,11 @@ export class SynthAudio {
   }
 
   playShoot(style = 'pulse') {
-    if (style === 'shotgun') {
+    if (style === 'blade') {
+      this._playNoise(0.11, 2200, 0.22, 'bandpass');
+      this._playTone('triangle', this._jitter(780), 260, 0.1, 0.18);
+      this._playTone('sine', this._jitter(1120), 420, 0.08, 0.12);
+    } else if (style === 'shotgun') {
       this._playTone('sawtooth', this._jitter(210), 58, 0.14, 0.26);
       this._playNoise(0.12, 950, 0.28, 'lowpass');
     } else if (style === 'lance') {
@@ -111,6 +115,13 @@ export class SynthAudio {
       this._playTone('square', this._jitter(660), 190, 0.075, 0.14);
       this._playTone('triangle', this._jitter(330), 120, 0.06, 0.1);
     }
+  }
+
+  playAscend() {
+    const notes = [392, 523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((n, i) => {
+      this._playTone('triangle', n, n * 1.04, 0.26, 0.18, i * 0.065);
+    });
   }
 
   playDash() {

@@ -1,4 +1,4 @@
-// High-performance visual FX manager: particles, shockwaves, dash afterimages, lightning arcs, decals, floating text
+// UMBRAL 70 — Visual FX Manager: particles, shockwaves, Hades-style blade slash arcs, afterimages, lightning & floating text
 
 const MAX_PARTICLES = 600;
 
@@ -6,6 +6,7 @@ export class EffectsManager {
   constructor() {
     this.particles = [];
     this.shockwaves = [];
+    this.slashArcs = [];
     this.afterimages = [];
     this.lightningArcs = [];
     this.floatingTexts = [];
@@ -15,15 +16,30 @@ export class EffectsManager {
   clearRoomFX() {
     this.particles.length = 0;
     this.shockwaves.length = 0;
+    this.slashArcs.length = 0;
     this.afterimages.length = 0;
     this.lightningArcs.length = 0;
     this.floatingTexts.length = 0;
     this.decals.length = 0;
   }
 
+  spawnSlashArc(x, y, angle, radius, arcWidth = 1.6, color = '#2ee6c5', flip = 1) {
+    this.slashArcs.push({
+      x,
+      y,
+      angle,
+      radius,
+      arcWidth,
+      color,
+      flip,
+      life: 0.16,
+      maxLife: 0.16,
+    });
+  }
+
   spawnBurst(x, y, count, options = {}) {
     const {
-      color = '#00f0ff',
+      color = '#2ee6c5',
       glow = 'cyan',
       speedMin = 60,
       speedMax = 260,
@@ -58,7 +74,7 @@ export class EffectsManager {
     }
   }
 
-  spawnShockwave(x, y, maxRadius, color = '#00f0ff', duration = 0.32, lineWidth = 4) {
+  spawnShockwave(x, y, maxRadius, color = '#2ee6c5', duration = 0.32, lineWidth = 4) {
     this.shockwaves.push({
       x,
       y,
@@ -71,19 +87,19 @@ export class EffectsManager {
     });
   }
 
-  spawnAfterimage(x, y, angle, radius, color = '#00f0ff') {
+  spawnAfterimage(x, y, angle, radius, color = '#2ee6c5') {
     this.afterimages.push({
       x,
       y,
       angle,
       radius,
       color,
-      life: 0.22,
-      maxLife: 0.22,
+      life: 0.24,
+      maxLife: 0.24,
     });
   }
 
-  spawnLightning(x1, y1, x2, y2, color = '#00f0ff') {
+  spawnLightning(x1, y1, x2, y2, color = '#2ee6c5') {
     const segments = 5;
     const pts = [{ x: x1, y: y1 }];
     for (let i = 1; i < segments; i++) {
@@ -109,21 +125,20 @@ export class EffectsManager {
       y: y - 10,
       vy: crit ? -64 : -46,
       text: String(text),
-      color: crit ? '#ffd43b' : color,
+      color: crit ? '#ffe066' : color,
       size: crit ? size + 5 : size,
       crit,
-      life: crit ? 0.78 : 0.58,
-      maxLife: crit ? 0.78 : 0.58,
+      life: crit ? 0.8 : 0.58,
+      maxLife: crit ? 0.8 : 0.58,
     });
   }
 
-  spawnDecal(x, y, radius, color = 'rgba(255, 42, 133, 0.22)') {
+  spawnDecal(x, y, radius, color = 'rgba(255, 107, 26, 0.2)') {
     if (this.decals.length > 40) this.decals.shift();
     this.decals.push({ x, y, radius, color });
   }
 
   update(dt) {
-    // Particles
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
@@ -138,7 +153,6 @@ export class EffectsManager {
       p.y += p.vy * dt;
     }
 
-    // Shockwaves
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       const s = this.shockwaves[i];
       s.life -= dt;
@@ -151,19 +165,21 @@ export class EffectsManager {
       s.radius = 8 + (s.maxRadius - 8) * eased;
     }
 
-    // Afterimages
+    for (let i = this.slashArcs.length - 1; i >= 0; i--) {
+      this.slashArcs[i].life -= dt;
+      if (this.slashArcs[i].life <= 0) this.slashArcs.splice(i, 1);
+    }
+
     for (let i = this.afterimages.length - 1; i >= 0; i--) {
       this.afterimages[i].life -= dt;
       if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
     }
 
-    // Lightning
     for (let i = this.lightningArcs.length - 1; i >= 0; i--) {
       this.lightningArcs[i].life -= dt;
       if (this.lightningArcs[i].life <= 0) this.lightningArcs.splice(i, 1);
     }
 
-    // Floating texts
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.life -= dt;

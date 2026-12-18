@@ -1,34 +1,19 @@
-# NEON BREACH // Cyberpunk Action Roguelite
+# UMBRAL 70 — Prototipo Roguelite Psiónico Postapocalíptico (Estilo Hades)
 
-Un juego web **roguelite de acción top-down / dungeon crawler** estilo *Hades* y *The Binding of Isaac* con estética **Neón Cyberpunk**, construido con **HTML5 Canvas 2D + ES Modules JS nativos + Web Audio API procedural** (cero dependencias externas).
+Prototipo jugable de acción top-down roguelite inspirado en el look & feel de **Hades**, ambientado en un futuro en ruinas tras **El Silencio**. Controlas a **Kael Vance (19 años)** mientras despierta progresivamente hasta el **70% de su potencial mental**, combinando magia psiónica, bendiciones *Sinapsis* y sellos permanentes en **El Santuario**.
 
-## Características
+Consulta la narrativa completa y el diseño en [docs/UMBRAL_70_BIBLIA.md](docs/UMBRAL_70_BIBLIA.md).
 
-- **Generación procedural de sectores y salas**: salas de combate con oleadas, pilares de cobertura, barriles de plasma explosivos, Terminales de Cyber-Mods, Mercado Negro (Tienda) y Cámaras de Jefe con minimapa interactivo.
-- **3 armas iniciales seleccionables**: *Pulse Carbine*, *Rail Scatter* y *Arc Lance*.
-- **Combate ágil a 60 FPS**: Dash multicarga con invulnerabilidad y *afterimages*, Pulso EMP que elimina proyectiles enemigos, *hitstop*, *screen shake* por trauma e *input buffering*.
-- **18 Cyber-Mods con sinergias**: multidisparo, rebotes, perforación, arco voltaico, balas criogénicas, sierras orbitales, micro-misiles guiados, minas fantasma, detonación al eliminar y más.
-- **6 arquetipos de enemigos y 3 Jefes multifase** + **Modo Infinito** tras completar el Sector 03.
-- **Meta-progresión persistente** en `localStorage` con 6 implantes permanentes desbloqueables.
-- **Audio sintetizado en tiempo real** mediante Web Audio API.
+## Características principales
+- **Protagonista con retrato ilustrado estilo Hades** (`assets/kael_portrait.jpg`) y sprite animado con capa rasgada, ojos brillantes y auras evolutivas.
+- **Medidor de Potencial Mental (`15% → 70%`)**: escala durante cada incursión otorgando hitos de poder, auras visuales y diálogos en `30%`, `50%` y `70%` (*Estado Ascendido*).
+- **3 Disciplinas Mágicas**: *Filo Astral* (tajo creciente melee que corta proyectiles enemigos + onda), *Lluvia Gravitatoria* y *Lanza Sináptica*.
+- **17 Bendiciones Sinapsis**, **Paso Astral** (Dash con i-frames) y **Colapso Psíquico** (onda gravitacional).
+- **3 Sectores en ruinas con paletas y braseros propios** + **3 Jefes con historia** (*Vex-04*, *Lira* y *Arconte Solis*) + **Brecha Astral (Modo Infinito)**.
+- **Diálogos dinámicos estilo Hades** en Santuario, sectores, hitos mentales y jefes.
 
 ## Cómo ejecutarlo localmente
-
-Desde la raíz del repositorio:
-
 ```bash
 python -m http.server 8090
 ```
-
-Luego abre `http://localhost:8090` en tu navegador.
-
-## Controles
-
-| Acción | Tecla / Ratón |
-| :--- | :--- |
-| Moverse | `W A S D` o flechas |
-| Apuntar y disparar | Ratón + `Clic izquierdo` |
-| Dash cibernético (invulnerable) | `Espacio` o `Shift` |
-| Pulso EMP | `Clic derecho` o `Q` |
-| Interactuar (Terminal / Tienda / Portal) | `E` |
-| Pausa / Silenciar audio | `ESC` o `P` / `M` |
+Abre `http://localhost:8090` en tu navegador.

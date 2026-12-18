@@ -1,4 +1,4 @@
-// Procedural dungeon floor generator (connected room graph, templates, pillars, explosive barrels, rewards)
+// UMBRAL 70 — Procedural Post-Apocalyptic Ruined Sector Generator
 
 export const ROOM_W = 1040;
 export const ROOM_H = 660;
@@ -13,14 +13,14 @@ export const DIRS = {
 };
 
 export const SECTOR_NAMES = [
-  'SECTOR 01 // SUB-RED PERIFÉRICA',
-  'SECTOR 02 // CORREDOR NEURAL',
-  'SECTOR 03 // NÚCLEO OVERMIND',
+  'SECTOR I // SUBURBIOS DE CENIZA',
+  'SECTOR II // METRO SINÁPTICO',
+  'SECTOR III // LA AGUJA DEL CISMA',
 ];
 
 export function getSectorTitle(floor) {
   if (floor <= SECTOR_NAMES.length) return SECTOR_NAMES[floor - 1];
-  return `SECTOR 0${floor} // BUCLE INFINITO +${floor - 3}`;
+  return `BRECHA ASTRAL // BUCLE +${floor - 3}`;
 }
 
 export function getDoorRect(dir) {
@@ -59,7 +59,6 @@ function buildObstacles(type, templateIdx) {
   const barrels = [];
 
   if (type === 'start' || type === 'shop' || type === 'treasure') {
-    // Clean symmetrical decorative corner pillars
     obstacles.push(
       { x: 160, y: 140, w: 48, h: 48 },
       { x: ROOM_W - 208, y: 140, w: 48, h: 48 },
@@ -70,7 +69,6 @@ function buildObstacles(type, templateIdx) {
   }
 
   if (type === 'boss') {
-    // 4 tactical cover pillars well away from center & doors
     obstacles.push(
       { x: 220, y: 170, w: 58, h: 58 },
       { x: ROOM_W - 278, y: 170, w: 58, h: 58 },
@@ -84,10 +82,8 @@ function buildObstacles(type, templateIdx) {
     return { obstacles, barrels };
   }
 
-  // Combat room templates (always leave door corridors open!)
   const t = templateIdx % 5;
   if (t === 0) {
-    // Four symmetrical cover blocks + 2 center-flank barrels
     obstacles.push(
       { x: 245, y: 175, w: 66, h: 52 },
       { x: ROOM_W - 311, y: 175, w: 66, h: 52 },
@@ -99,7 +95,6 @@ function buildObstacles(type, templateIdx) {
       { x: cx + 135, y: cy, radius: 18, hp: 18, exploded: false }
     );
   } else if (t === 1) {
-    // Center monolith + corner cover
     obstacles.push(
       { x: cx - 54, y: cy - 42, w: 108, h: 84 },
       { x: 180, y: 145, w: 46, h: 46 },
@@ -110,7 +105,6 @@ function buildObstacles(type, templateIdx) {
       { x: cx, y: ROOM_H - 165, radius: 18, hp: 18, exploded: false }
     );
   } else if (t === 2) {
-    // Twin vertical tactical walls
     obstacles.push(
       { x: 290, y: 185, w: 42, h: 120 },
       { x: 290, y: ROOM_H - 305, w: 42, h: 120 },
@@ -123,7 +117,6 @@ function buildObstacles(type, templateIdx) {
       { x: ROOM_W - 185, y: cy, radius: 18, hp: 18, exploded: false }
     );
   } else if (t === 3) {
-    // Diagonal cyber-chicanes
     obstacles.push(
       { x: 220, y: 165, w: 120, h: 38 },
       { x: ROOM_W - 340, y: ROOM_H - 203, w: 120, h: 38 },
@@ -134,7 +127,6 @@ function buildObstacles(type, templateIdx) {
       { x: 230, y: ROOM_H - 190, radius: 18, hp: 18, exploded: false }
     );
   } else {
-    // Open arena with 6 slim pillars
     obstacles.push(
       { x: 220, y: 190, w: 40, h: 40 },
       { x: cx - 20, y: 155, w: 40, h: 40 },
@@ -155,57 +147,57 @@ function buildObstacles(type, templateIdx) {
 function generateShopInventory(floor, rng) {
   return [
     {
-      id: 'med_nanites',
-      name: 'Inyector Nanita +45 HP',
-      desc: 'Restaura instantáneamente 45 puntos de integridad del chasis.',
+      id: 'med_elixir',
+      name: 'Elixir de Ceniza (+50 HP)',
+      desc: 'Restaura instantáneamente 50 puntos de vitalidad de Kael.',
       cost: 28 + floor * 6,
       sold: false,
       type: 'heal',
-      amount: 45,
+      amount: 50,
     },
     {
-      id: 'max_hp_cell',
-      name: 'Célula de Blindaje (+25 Max HP)',
-      desc: 'Aumenta tu vida máxima en +25 y cura 25 HP.',
+      id: 'mental_catalyst',
+      name: 'Catalizador Mental (+8% Potencial)',
+      desc: 'Expande inmediatamente tu Potencial Mental +8% hacia el Umbral 70%.',
+      cost: 44 + floor * 8,
+      sold: false,
+      type: 'potential',
+      amount: 8,
+    },
+    {
+      id: 'max_hp_vessel',
+      name: 'Reliquia de Sangre (+25 Max HP)',
+      desc: 'Aumenta tu vitalidad máxima en +25 y cura 25 HP.',
       cost: 42 + floor * 8,
       sold: false,
       type: 'maxhp',
       amount: 25,
     },
     {
-      id: 'shield_cell',
-      name: 'Módulo Aegis (+1 Escudo)',
-      desc: 'Añade +1 carga de escudo recargable por sala.',
+      id: 'shield_relic',
+      name: 'Amuleto de Vespera (+1 Escudo)',
+      desc: 'Añade +1 carga de Escudo Astral recargable al limpiar cada sala.',
       cost: 48 + floor * 10,
       sold: false,
       type: 'shield',
       amount: 1,
     },
     {
-      id: 'mod_chip',
-      name: 'Terminal Cyber-Mod Aleatoria',
-      desc: 'Abre inmediatamente una selección de 3 Cyber-Mods de combate.',
-      cost: 55 + floor * 10,
+      id: 'boon_altar',
+      name: 'Orbe de Sinapsis (Elegir Bendición)',
+      desc: 'Invoca inmediatamente una selección de 3 Bendiciones Sinápticas.',
+      cost: 54 + floor * 10,
       sold: false,
       type: 'upgrade',
     },
     {
-      id: 'weapon_overcharge',
-      name: 'Sobrecarga de Arma (+18% Daño)',
-      desc: 'Recalibra los condensadores de tu arma para ganar +18% de daño permanente en esta run.',
-      cost: 50 + floor * 12,
-      sold: false,
-      type: 'damage',
-      amount: 1.18,
-    },
-    {
-      id: 'data_cache',
-      name: 'Alijo de Núcleos (+15 ✦)',
-      desc: 'Convierte créditos de la incursión en Núcleos de Datos permanentes para el Hub.',
+      id: 'synapse_cache',
+      name: 'Fragmentos del Silencio (+18 ✦)',
+      desc: 'Convierte Ecos de la incursión en Fragmentos permanentes para el Santuario.',
       cost: 45 + floor * 8,
       sold: false,
       type: 'shards',
-      amount: 15,
+      amount: 18,
     },
   ].slice(0, rng.chance(0.5) ? 5 : 6);
 }
@@ -221,7 +213,7 @@ export function generateFloor(floor, rng) {
     gy,
     dist,
     type: 'combat',
-    doors: {}, // { N: '0,-1', ... }
+    doors: {},
     visited: false,
     discovered: false,
     cleared: false,
@@ -256,7 +248,6 @@ export function generateFloor(floor, rng) {
     const nKey = key(nx, ny);
     if (rooms.has(nKey)) continue;
 
-    // Limit clusters so dungeon branches nicely like Binding of Isaac
     let adjacentCount = 0;
     for (const k2 of dirKeys) {
       if (rooms.has(key(nx + DIRS[k2].dx, ny + DIRS[k2].dy))) adjacentCount++;
@@ -269,7 +260,6 @@ export function generateFloor(floor, rng) {
     coords.push({ gx: nx, gy: ny });
   }
 
-  // Link all orthogonally adjacent rooms
   for (const room of rooms.values()) {
     for (const [dKey, d] of Object.entries(DIRS)) {
       const nKey = key(room.gx + d.dx, room.gy + d.dy);
@@ -279,7 +269,6 @@ export function generateFloor(floor, rng) {
     }
   }
 
-  // BFS true shortest distance from start
   const queue = [start];
   const visitedDist = new Map([[start.key, 0]]);
   while (queue.length > 0) {
@@ -297,13 +286,11 @@ export function generateFloor(floor, rng) {
   const nonStart = Array.from(rooms.values()).filter((r) => r.key !== start.key);
   nonStart.sort((a, b) => b.dist - a.dist);
 
-  // Boss room: farthest from start (prefer dead-end if close to max dist)
   const deadEnds = nonStart.filter((r) => Object.keys(r.doors).length === 1);
   const bossRoom = deadEnds.length > 0 ? deadEnds[0] : nonStart[0];
   bossRoom.type = 'boss';
   bossRoom.totalWaves = 1;
 
-  // Treasure (Free Cyber-Mod Terminal) room
   const remaining = nonStart.filter((r) => r.key !== bossRoom.key);
   const treasureRoom = remaining.find((r) => Object.keys(r.doors).length === 1) || remaining[0];
   if (treasureRoom) {
@@ -311,7 +298,6 @@ export function generateFloor(floor, rng) {
     treasureRoom.cleared = true;
   }
 
-  // Cyber-Shop room
   const remaining2 = remaining.filter((r) => r !== treasureRoom);
   const shopRoom = remaining2[Math.floor(remaining2.length / 2)] || remaining2[0];
   if (shopRoom) {
@@ -320,7 +306,6 @@ export function generateFloor(floor, rng) {
     shopRoom.shopItems = generateShopInventory(floor, rng);
   }
 
-  // Populate room geometry & interactables
   let templateCounter = rng.int(0, 4);
   for (const room of rooms.values()) {
     const geom = buildObstacles(room.type, templateCounter++);
@@ -334,7 +319,7 @@ export function generateFloor(floor, rng) {
         y: ROOM_H / 2,
         radius: 30,
         used: false,
-        label: 'Pulsa [E] — Terminal de Cyber-Mods',
+        label: 'Pulsa [E] — Altar de Sinapsis (Bendición)',
       });
     } else if (room.type === 'shop') {
       room.interactables.push({
@@ -343,12 +328,11 @@ export function generateFloor(floor, rng) {
         y: ROOM_H / 2,
         radius: 34,
         used: false,
-        label: 'Pulsa [E] — Abrir Mercado Negro',
+        label: 'Pulsa [E] — Mercader de Ceniza',
       });
     }
   }
 
-  // Discover immediate neighbors of start
   for (const nKey of Object.values(start.doors)) {
     rooms.get(nKey).discovered = true;
   }

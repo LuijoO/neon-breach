@@ -26,15 +26,15 @@ export class Camera {
   }
 
   update(dt, targetX, targetY, aimX, aimY, roomBounds, viewWidth, viewHeight) {
-    // Fit room comfortably on different viewports
-    const fitX = (viewWidth - 80) / (roomBounds.width + 120);
-    const fitY = (viewHeight - 100) / (roomBounds.height + 120);
-    const desiredZoom = clamp(Math.min(fitX, fitY, 1.08), 0.72, 1.08);
+    // Fit room comfortably clear of the top Hades HUD and minimap
+    const fitX = (viewWidth - 88) / (roomBounds.width + 110);
+    const fitY = (viewHeight - 175) / (roomBounds.height + 90);
+    const desiredZoom = clamp(Math.min(fitX, fitY, 1.04), 0.7, 1.04);
     this.zoom = lerp(this.zoom, desiredZoom, 1 - Math.exp(-8 * dt));
 
-    // Subtle look-ahead toward cursor
-    const lookX = clamp((aimX - targetX) * 0.16, -90, 90);
-    const lookY = clamp((aimY - targetY) * 0.16, -65, 65);
+    // Subtle look-ahead toward cursor (offset slightly up so room sits below top HUD)
+    const lookX = clamp((aimX - targetX) * 0.14, -85, 85);
+    const lookY = clamp((aimY - targetY) * 0.14, -58, 58) - 24;
 
     const desiredX = targetX + lookX;
     const desiredY = targetY + lookY;

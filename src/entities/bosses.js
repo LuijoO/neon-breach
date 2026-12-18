@@ -1,4 +1,4 @@
-// 3 unique multi-phase Sector Bosses with telegraphed bullet-hell & dash-slam state machines
+// UMBRAL 70 — 3 Story-Driven Multi-Phase Sector Bosses
 import { angleBetween, clamp, resolveCircleRect } from '../core/math.js';
 import { ROOM_W, ROOM_H, WALL_T } from '../dungeon/generator.js';
 import { createEnemy } from './enemies.js';
@@ -6,28 +6,28 @@ import { createEnemy } from './enemies.js';
 const BOSS_DEFS = [
   {
     id: 'warden',
-    name: 'WARDEN-09 // AEGIS CORE',
+    name: 'VEX-04 // EL RECOLECTOR',
     hp: 620,
     radius: 36,
-    color: '#ff2a85',
-    glow: 'magenta',
+    color: '#ff5233',
+    glow: 'orange',
     speed: 120,
   },
   {
     id: 'hydra',
-    name: 'VIPER-X // PHANTOM HYDRA',
+    name: 'LIRA // TEJEDORA DE RED',
     hp: 880,
     radius: 34,
-    color: '#ff7b00',
-    glow: 'orange',
+    color: '#2ee6c5',
+    glow: 'cyan',
     speed: 155,
   },
   {
     id: 'overmind',
-    name: 'OVERMIND // NEXUS PRIME',
+    name: 'ARCONTE SOLIS // EL FALLIDO',
     hp: 1180,
     radius: 40,
-    color: '#d946ef',
+    color: '#b45cff',
     glow: 'violet',
     speed: 135,
   },
@@ -43,7 +43,7 @@ export function createBoss(floor) {
     id: `boss_${def.id}_${floor}`,
     type: def.id,
     isBoss: true,
-    name: floor > 3 ? `${def.name} [MK.${floor - 2}]` : def.name,
+    name: floor > 3 ? `${def.name} [ECO +${floor - 3}]` : def.name,
     shape: 'boss',
     x: ROOM_W / 2,
     y: ROOM_H / 2,
@@ -58,8 +58,8 @@ export function createBoss(floor) {
     color: def.color,
     glow: def.glow,
     contactDmg: 22,
-    credits: 50 + floor * 18,
-    shards: 18 + floor * 8,
+    credits: 55 + floor * 18,
+    shards: 20 + floor * 8,
     angle: 0,
     spinAngle: 0,
     phase: 1,
@@ -86,7 +86,6 @@ export function updateBoss(b, dt, player, room, game) {
   if (b.chillTimer > 0) b.chillTimer = Math.max(0, b.chillTimer - dt);
   if (b.orbitalHitCd > 0) b.orbitalHitCd = Math.max(0, b.orbitalHitCd - dt);
 
-  // Trigger Phase 2 overdrive at 50% HP!
   if (b.phase === 1 && b.hp <= b.maxHp * 0.5) {
     b.phase = 2;
     b.state = 'idle';
@@ -96,7 +95,7 @@ export function updateBoss(b, dt, player, room, game) {
     game.camera.addTrauma(0.65);
     game.fx.spawnShockwave(b.x, b.y, 260, b.color, 0.45, 5);
     game.fx.spawnBurst(b.x, b.y, 32, { color: b.color, glow: b.glow, speedMax: 340 });
-    game.showToast(`⚠ ${b.name} — FASE II: SOBRECARGA`, 2.6);
+    game.showToast(`⚠ ${b.name} — FASE II: DESBORDE PSÍQUICO`, 2.6);
   }
 
   const speedMult = (b.chillTimer > 0 ? 0.78 : 1) * (b.phase === 2 ? 1.2 : 1);
@@ -165,8 +164,8 @@ function stepWarden(b, dt, toPlayer, speedMult, game) {
           vy: Math.sin(a) * 285,
           radius: 6,
           damage: 14,
-          color: '#ff2a85',
-          glow: 'magenta',
+          color: '#ff5233',
+          glow: 'orange',
           rangeLeft: 820,
         });
       }
@@ -190,7 +189,6 @@ function stepWarden(b, dt, toPlayer, speedMult, game) {
     }
   } else if (b.state === 'charge') {
     if (b.stateTimer <= 0) {
-      // Slam ring at end of charge
       const count = b.phase === 2 ? 14 : 10;
       for (let i = 0; i < count; i++) {
         const a = (i * Math.PI * 2) / count;
@@ -202,12 +200,12 @@ function stepWarden(b, dt, toPlayer, speedMult, game) {
           vy: Math.sin(a) * 265,
           radius: 6,
           damage: 14,
-          color: '#ffb800',
+          color: '#ffd166',
           glow: 'amber',
           rangeLeft: 650,
         });
       }
-      game.fx.spawnShockwave(b.x, b.y, 140, '#ff2a85', 0.3, 4);
+      game.fx.spawnShockwave(b.x, b.y, 140, '#ff5233', 0.3, 4);
       b.state = 'idle';
       b.stateTimer = 0.9;
     }
@@ -229,7 +227,7 @@ function stepWarden(b, dt, toPlayer, speedMult, game) {
           vy: Math.sin(a) * 370,
           radius: 6,
           damage: 14,
-          color: '#ff2a85',
+          color: '#ff3b6b',
           glow: 'magenta',
           rangeLeft: 760,
         });
@@ -256,8 +254,7 @@ function stepHydra(b, dt, toPlayer, speedMult, room, game) {
         b.telegraph = { type: 'laser', timer: 0.72, maxTimer: 0.72, angle: toPlayer };
         game.audio.playBossTelegraph();
       } else if (p === 1) {
-        // Blink dash + cross volley
-        game.fx.spawnBurst(b.x, b.y, 18, { color: '#ff7b00', glow: 'orange', speedMax: 240 });
+        game.fx.spawnBurst(b.x, b.y, 18, { color: '#2ee6c5', glow: 'cyan', speedMax: 240 });
         const corner = [
           { x: 200, y: 170 },
           { x: ROOM_W - 200, y: 170 },
@@ -266,7 +263,7 @@ function stepHydra(b, dt, toPlayer, speedMult, room, game) {
         ][b.attackIndex % 4];
         b.x = corner.x;
         b.y = corner.y;
-        game.fx.spawnShockwave(b.x, b.y, 130, '#ff7b00', 0.3, 4);
+        game.fx.spawnShockwave(b.x, b.y, 130, '#2ee6c5', 0.3, 4);
         const count = b.phase === 2 ? 12 : 8;
         for (let i = 0; i < count; i++) {
           const a = (i * Math.PI * 2) / count;
@@ -278,15 +275,14 @@ function stepHydra(b, dt, toPlayer, speedMult, room, game) {
             vy: Math.sin(a) * 310,
             radius: 6,
             damage: 15,
-            color: '#ff7b00',
-            glow: 'orange',
+            color: '#ff3b6b',
+            glow: 'magenta',
             rangeLeft: 760,
           });
         }
         b.state = 'idle';
         b.stateTimer = b.phase === 2 ? 0.65 : 0.95;
       } else {
-        // Summon drones (capped) + rapid spread
         if (game.enemies.length < 4) {
           game.enemies.push(createEnemy('swarmer', b.x + 50, b.y, game.floor));
           if (b.phase === 2) game.enemies.push(createEnemy('stalker', b.x - 50, b.y, game.floor));
@@ -317,7 +313,7 @@ function stepHydra(b, dt, toPlayer, speedMult, room, game) {
           vy: Math.sin(a) * 680,
           radius: 6,
           damage: 18,
-          color: '#ff1e56',
+          color: '#ff2454',
           glow: 'red',
           rangeLeft: 950,
         });
@@ -341,7 +337,7 @@ function stepHydra(b, dt, toPlayer, speedMult, room, game) {
         vy: Math.sin(a) * 380,
         radius: 5.5,
         damage: 14,
-        color: '#ffb800',
+        color: '#ffd166',
         glow: 'amber',
         rangeLeft: 760,
       });
@@ -357,7 +353,6 @@ function stepOvermind(b, dt, toPlayer, speedMult, game) {
   b.stateTimer -= dt;
 
   if (b.state === 'idle') {
-    // Drift toward center-ish tactical orbit
     const cx = ROOM_W / 2;
     const cy = ROOM_H / 2;
     const toCenter = angleBetween(b.x, b.y, cx, cy);
@@ -398,7 +393,7 @@ function stepOvermind(b, dt, toPlayer, speedMult, game) {
           vy: Math.sin(a1) * 280,
           radius: 6,
           damage: 15,
-          color: '#d946ef',
+          color: '#b45cff',
           glow: 'violet',
           rangeLeft: 860,
         });
@@ -426,12 +421,12 @@ function stepOvermind(b, dt, toPlayer, speedMult, game) {
           vy: Math.sin(a) * 250,
           radius: 6,
           damage: 15,
-          color: '#ff2a85',
+          color: '#ff3b6b',
           glow: 'magenta',
           rangeLeft: 860,
         });
       }
-      game.fx.spawnShockwave(b.x, b.y, 120, '#d946ef', 0.25, 3);
+      game.fx.spawnShockwave(b.x, b.y, 120, '#b45cff', 0.25, 3);
     }
     if (b.stateTimer <= 0) {
       b.state = 'idle';
@@ -460,7 +455,7 @@ function stepOvermind(b, dt, toPlayer, speedMult, game) {
             vy: Math.sin(a) * spd,
             radius: 6,
             damage: 17,
-            color: '#ff1e56',
+            color: '#ff2454',
             glow: 'red',
             rangeLeft: 950,
           });

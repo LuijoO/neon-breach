@@ -1,7 +1,8 @@
-// HUD, Live Minimap, Hub (Weapon Select + Meta Implants), Upgrade Draft, Cyber-Shop & Summary Overlays
+// UMBRAL 70 — Hades-Style HUD, Mental Potential Gauge, Live Dialogue Box, Sanctuary Hub & Modals
 import { WEAPON_LIST } from '../combat/weapons.js';
 import { RARITY_LABEL } from '../combat/upgrades.js';
 import { IMPLANTS_CATALOG } from '../core/storage.js';
+import { DIALOGUE } from '../narrative/dialogue.js';
 
 export class UIController {
   constructor(game) {
@@ -9,12 +10,15 @@ export class UIController {
     this._cacheElements();
     this._bindStaticListeners();
     this.toastTimer = 0;
+    this.dialogueTimer = 0;
   }
 
   _cacheElements() {
     this.hud = document.getElementById('hud');
     this.hpFill = document.getElementById('hud-hp-fill');
     this.hpText = document.getElementById('hud-hp-text');
+    this.mentalFill = document.getElementById('hud-mental-fill');
+    this.mentalText = document.getElementById('hud-mental-text');
     this.shieldPips = document.getElementById('hud-shield-pips');
     this.dashPips = document.getElementById('hud-dash-pips');
     this.empFill = document.getElementById('hud-emp-fill');
@@ -27,6 +31,10 @@ export class UIController {
     this.interactPrompt = document.getElementById('interact-prompt');
     this.toastBanner = document.getElementById('toast-banner');
 
+    this.dialogueBox = document.getElementById('dialogue-box');
+    this.dialogueSpeaker = document.getElementById('dialogue-speaker');
+    this.dialogueText = document.getElementById('dialogue-text');
+
     this.bossBarContainer = document.getElementById('boss-bar-container');
     this.bossName = document.getElementById('boss-name');
     this.bossPhase = document.getElementById('boss-phase');
@@ -38,29 +46,27 @@ export class UIController {
     this.btnMute = document.getElementById('btn-mute');
     this.btnPause = document.getElementById('btn-pause');
 
-    // Overlays
     this.hubOverlay = document.getElementById('hub-overlay');
     this.upgradeOverlay = document.getElementById('upgrade-overlay');
     this.shopOverlay = document.getElementById('shop-overlay');
     this.pauseOverlay = document.getElementById('pause-overlay');
     this.endOverlay = document.getElementById('end-overlay');
 
-    // Hub elements
     this.hubShards = document.getElementById('hub-shards');
-    this.hubBestFloor = document.getElementById('hub-best-floor');
+    this.hubBestPotential = document.getElementById('hub-best-potential');
     this.hubRuns = document.getElementById('hub-runs');
+    this.hubQuoteSpeaker = document.getElementById('hub-quote-speaker');
+    this.hubQuoteText = document.getElementById('hub-quote-text');
     this.weaponGrid = document.getElementById('weapon-grid');
     this.implantsGrid = document.getElementById('implants-grid');
     this.seedInput = document.getElementById('seed-input');
 
-    // Modal containers
     this.upgradeCards = document.getElementById('upgrade-cards');
     this.btnReroll = document.getElementById('btn-reroll-upgrades');
     this.rerollCostEl = document.getElementById('reroll-cost');
 
     this.shopItems = document.getElementById('shop-items');
     this.shopCredits = document.getElementById('shop-credits');
-
     this.pauseStats = document.getElementById('pause-stats');
 
     this.endEyebrow = document.getElementById('end-eyebrow');
@@ -72,7 +78,6 @@ export class UIController {
   }
 
   _bindStaticListeners() {
-    // Hub Tabs
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = btn.dataset.tab;
@@ -101,7 +106,7 @@ export class UIController {
       this.game.audio.unlock();
       this.game.startNewRun('');
     });
-    document.getElementById('btn-to-hub').addEventListener('click', () => this.game.returnToHub());
+    document.getElementById('btn-to-hub').addEventListener('click', () => this.game.returnToHub('implants'));
     this.btnEndless.addEventListener('click', () => this.game.continueEndless());
   }
 
@@ -109,11 +114,22 @@ export class UIController {
     const store = this.game.storage;
     const data = store.data;
     this.hubShards.textContent = `${data.shards} ✦`;
-    this.hubBestFloor.textContent = data.bestFloor > 0 ? `S-0${data.bestFloor}` : '—';
+    this.hubBestPotential.textContent = `${data.bestPotential || 15}%`;
     this.hubRuns.textContent = data.runsPlayed;
     this.updateMuteIcon(data.muted);
 
-    // Weapon selector cards
+    // Dynamic Hades-style Sanctuary quote
+    let quote = DIALOGUE.sanctuary.firstRun;
+    if (data.runsPlayed > 0) {
+      if (data.lastRunVictory) {
+        quote = DIALOGUE.sanctuary.afterVictory;
+      } else {
+        quote = DIALOGUE.sanctuary.afterDefeat[data.runsPlayed % DIALOGUE.sanctuary.afterDefeat.length];
+      }
+    }
+    this.hubQuoteSpeaker.textContent = quote.speaker;
+    this.hubQuoteText.textContent = `«${quote.text}»`;
+
     this.weaponGrid.innerHTML = '';
     for (const w of WEAPON_LIST) {
       const card = document.createElement('div');
@@ -125,7 +141,7 @@ export class UIController {
         </div>
         <p class="weapon-desc">${w.desc}</p>
         <div class="weapon-bars">
-          <div class="wbar"><span>DAÑO</span><div class="wbar-track"><div class="wbar-fill" style="width:${w.bars.damage}%;background:${w.color}"></div></div></div>
+          <div class="wbar"><span>PODER</span><div class="wbar-track"><div class="wbar-fill" style="width:${w.bars.damage}%;background:${w.color}"></div></div></div>
           <div class="wbar"><span>CADENCIA</span><div class="wbar-track"><div class="wbar-fill" style="width:${w.bars.rate}%;background:${w.color}"></div></div></div>
           <div class="wbar"><span>ALCANCE</span><div class="wbar-track"><div class="wbar-fill" style="width:${w.bars.range}%;background:${w.color}"></div></div></div>
         </div>
@@ -137,7 +153,6 @@ export class UIController {
       this.weaponGrid.appendChild(card);
     }
 
-    // Permanent meta implants
     this.implantsGrid.innerHTML = '';
     for (const imp of IMPLANTS_CATALOG) {
       const lvl = store.getImplantLevel(imp.id);
@@ -153,12 +168,12 @@ export class UIController {
           <span class="implant-lvl">NV ${lvl}/${imp.maxLevel}</span>
         </div>
         <p class="implant-desc">${imp.desc}</p>
-        <div class="implant-lvl">Actual: ${lvl > 0 ? imp.formatBonus(lvl) : 'Sin instalar'}</div>
+        <div class="implant-lvl">Activo: ${lvl > 0 ? imp.formatBonus(lvl) : 'Sellado'}</div>
       `;
       const btn = document.createElement('button');
       btn.className = 'implant-buy-btn';
       btn.disabled = !canBuy;
-      btn.textContent = maxed ? 'NIVEL MÁXIMO' : `INSTALAR — ${cost} ✦`;
+      btn.textContent = maxed ? 'SELLO COMPLETO' : `GRABAR SELLO — ${cost} ✦`;
       btn.addEventListener('click', () => {
         this.game.audio.unlock();
         if (store.buyImplant(imp.id)) {
@@ -169,6 +184,23 @@ export class UIController {
       card.appendChild(btn);
       this.implantsGrid.appendChild(card);
     }
+  }
+
+  showDialogue(entry, duration = 5.0) {
+    if (!entry) return;
+    this.dialogueSpeaker.textContent = entry.speaker;
+    this.dialogueText.textContent = entry.text;
+    this.dialogueBox.classList.remove('hidden');
+    this.dialogueTimer = duration;
+  }
+
+  activateHubTab(tabName = 'deploy') {
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.tab === tabName);
+    });
+    document.querySelectorAll('.hub-section').forEach((s) => s.classList.add('hidden'));
+    const el = document.getElementById(`tab-${tabName}`);
+    if (el) el.classList.remove('hidden');
   }
 
   showOnlyOverlay(name) {
@@ -206,71 +238,72 @@ export class UIController {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.toastBanner.classList.add('hidden');
     }
+    if (this.dialogueTimer > 0) {
+      this.dialogueTimer -= dt;
+      if (this.dialogueTimer <= 0) this.dialogueBox.classList.add('hidden');
+    }
 
     const player = this.game.player;
     const room = this.game.currentRoom;
     if (!player || !room) return;
 
-    // HP
     const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
     this.hpFill.style.width = `${hpPct}%`;
     this.hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
 
-    // Shield pips
+    // Mental Potential gauge (15% -> 70%)
+    const psiNorm = Math.max(0, Math.min(100, ((player.mentalPotential - 15) / 55) * 100));
+    this.mentalFill.style.width = `${Math.max(4, psiNorm)}%`;
+    this.mentalText.textContent = `${Math.floor(player.mentalPotential)}% · ${player.potentialTierName}`;
+
     let shdHtml = '';
     for (let i = 0; i < player.maxShield; i++) {
       shdHtml += `<span class="pip ${i < player.shield ? 'shield-on' : ''}"></span>`;
     }
     this.shieldPips.innerHTML = shdHtml;
 
-    // Dash pips
     let dashHtml = '';
     for (let i = 0; i < player.maxDashCharges; i++) {
       dashHtml += `<span class="pip ${i < player.dashCharges ? 'dash-on' : ''}"></span>`;
     }
     this.dashPips.innerHTML = dashHtml;
 
-    // EMP bar
     const empReadyPct = Math.max(0, Math.min(100, (1 - player.empCooldown / player.empMaxCooldown) * 100));
     this.empFill.style.width = `${empReadyPct}%`;
 
-    // Currencies & Weapon
     this.creditsEl.textContent = player.credits;
     this.shardsEl.textContent = player.shardsRun;
     this.weaponNameEl.textContent = player.weapon.name;
 
-    // Sector & room status
     this.sectorBanner.textContent = this.game.dungeon.title;
     if (!room.cleared) {
       this.roomStatus.textContent =
         room.type === 'boss'
-          ? '⚠ AMENAZA DE CLASE JEFE DETECTADA'
-          : `COMBATE ACTIVO — OLEADA ${room.wave}/${room.totalWaves}`;
+          ? '⚠ GUARDIÁN DEL SECTOR DESPERTADO'
+          : `COMBATE EN LAS RUINAS — OLEADA ${room.wave}/${room.totalWaves}`;
       this.roomStatus.classList.add('alert');
     } else {
       const labels = {
-        start: 'PUNTO DE INSERCIÓN',
-        shop: 'MERCADO NEGRO // ZONA SEGURA',
-        treasure: 'TERMINAL DE MEJORAS // DESPEJADA',
-        boss: 'NÚCLEO DEL SECTOR NEUTRALIZADO',
-        combat: 'SALA DESPEJADA — PUERTAS ABIERTAS',
+        start: 'UMBRAL DE ENTRADA',
+        shop: 'MERCADER DE CENIZA // REFUGIO',
+        treasure: 'ALTAR DE SINAPSIS',
+        boss: 'GUARDIÁN DERROTADO — PORTAL ABIERTO',
+        combat: 'RUINAS DESPEJADAS — ÉGIDA RESTAURADA',
       };
       this.roomStatus.textContent = labels[room.type] || 'ZONA SEGURA';
       this.roomStatus.classList.remove('alert');
     }
 
-    // Boss bar
     const boss = this.game.enemies.find((e) => e.isBoss);
     if (boss) {
       this.bossBarContainer.classList.remove('hidden');
       this.bossName.textContent = boss.name;
-      this.bossPhase.textContent = boss.phase === 2 ? 'FASE II // SOBRECARGA' : 'FASE I';
+      this.bossPhase.textContent = boss.phase === 2 ? 'FASE II // DESBORDE' : 'FASE I';
       this.bossHpFill.style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
     } else {
       this.bossBarContainer.classList.add('hidden');
     }
 
-    // Interact prompt
     if (this.game.nearbyInteractable) {
       this.interactPrompt.textContent = this.game.nearbyInteractable.label;
       this.interactPrompt.classList.remove('hidden');
@@ -278,7 +311,6 @@ export class UIController {
       this.interactPrompt.classList.add('hidden');
     }
 
-    // Draw Minimap
     this._renderMinimap();
   }
 
@@ -317,12 +349,10 @@ export class UIController {
     const stepX = cellW + gap;
     const stepY = cellH + gap;
 
-    // Center minimap around current room
     const originX = w / 2 - cur.gx * stepX;
     const originY = h / 2 - cur.gy * stepY;
 
-    // Draw connectors first
-    ctx.strokeStyle = 'rgba(100, 140, 210, 0.35)';
+    ctx.strokeStyle = 'rgba(212, 168, 67, 0.35)';
     ctx.lineWidth = 2;
     for (const room of dungeon.rooms.values()) {
       if (!room.discovered) continue;
@@ -340,34 +370,33 @@ export class UIController {
       }
     }
 
-    // Draw rooms
     for (const room of dungeon.rooms.values()) {
       if (!room.discovered) continue;
       const rx = originX + room.gx * stepX - cellW / 2;
       const ry = originY + room.gy * stepY - cellH / 2;
 
-      let fill = room.visited ? '#1e2f4f' : '#10182b';
-      let border = room.visited ? 'rgba(0, 240, 255, 0.45)' : 'rgba(148, 163, 184, 0.3)';
+      let fill = room.visited ? '#2c1e26' : '#181016';
+      let border = room.visited ? 'rgba(212, 168, 67, 0.55)' : 'rgba(179, 159, 164, 0.3)';
 
       if (room.type === 'boss') {
-        fill = 'rgba(255, 42, 133, 0.35)';
-        border = '#ff2a85';
+        fill = 'rgba(255, 59, 107, 0.35)';
+        border = '#ff3b6b';
       } else if (room.type === 'shop') {
-        fill = 'rgba(255, 184, 0, 0.3)';
-        border = '#ffb800';
+        fill = 'rgba(212, 168, 67, 0.35)';
+        border = '#d4a843';
       } else if (room.type === 'treasure') {
-        fill = 'rgba(57, 255, 136, 0.28)';
-        border = '#39ff88';
+        fill = 'rgba(180, 92, 255, 0.32)';
+        border = '#b45cff';
       }
 
       ctx.fillStyle = fill;
       ctx.fillRect(rx, ry, cellW, cellH);
-      ctx.strokeStyle = room.key === cur.key ? '#00f0ff' : border;
+      ctx.strokeStyle = room.key === cur.key ? '#2ee6c5' : border;
       ctx.lineWidth = room.key === cur.key ? 2.2 : 1.2;
       ctx.strokeRect(rx, ry, cellW, cellH);
 
       if (room.key === cur.key) {
-        ctx.fillStyle = '#00f0ff';
+        ctx.fillStyle = '#2ee6c5';
         ctx.beginPath();
         ctx.arc(rx + cellW / 2, ry + cellH / 2, 3.2, 0, Math.PI * 2);
         ctx.fill();
@@ -386,7 +415,7 @@ export class UIController {
       btn.innerHTML = `
         <div class="upg-top">
           <span class="upg-icon">${upg.icon}</span>
-          <span class="upg-rarity">${RARITY_LABEL[upg.rarity] || 'MOD'}</span>
+          <span class="upg-rarity">${RARITY_LABEL[upg.rarity] || 'SINAPSIS'}</span>
         </div>
         <div class="upg-name">${upg.name}</div>
         <p class="upg-desc">${upg.desc}</p>
@@ -414,7 +443,7 @@ export class UIController {
       const btn = document.createElement('button');
       btn.className = 'shop-buy-btn';
       btn.disabled = item.sold || player.credits < item.cost;
-      btn.textContent = item.sold ? 'AGOTADO' : `COMPRAR — ${item.cost} ◈`;
+      btn.textContent = item.sold ? 'AGOTADO' : `INTERCAMBIAR — ${item.cost} ◈`;
       btn.addEventListener('click', () => this.game.buyShopItem(item));
       card.appendChild(btn);
       this.shopItems.appendChild(card);
@@ -427,37 +456,34 @@ export class UIController {
     const p = this.game.player;
     const stats = this.game.runStats;
     this.pauseStats.innerHTML = `
-      <div class="stat-box"><div class="stat-box-label">SECTOR ACTUAL</div><div class="stat-box-val">0${this.game.floor}</div></div>
+      <div class="stat-box"><div class="stat-box-label">POTENCIAL MENTAL</div><div class="stat-box-val">${Math.floor(p.mentalPotential)}%</div></div>
       <div class="stat-box"><div class="stat-box-label">ENEMIGOS ABATIDOS</div><div class="stat-box-val">${stats.kills}</div></div>
-      <div class="stat-box"><div class="stat-box-label">CYBER-MODS</div><div class="stat-box-val">${p.acquiredMods.length}</div></div>
-      <div class="stat-box"><div class="stat-box-label">MULTIPLICADOR DAÑO</div><div class="stat-box-val">${Math.round(p.mods.damageMult * 100)}%</div></div>
+      <div class="stat-box"><div class="stat-box-label">BENDICIONES</div><div class="stat-box-val">${p.acquiredMods.length}</div></div>
+      <div class="stat-box"><div class="stat-box-label">PODER MÁGICO</div><div class="stat-box-val">${Math.round(p.mods.damageMult * p.potentialDamageBonus * 100)}%</div></div>
     `;
     this.showOnlyOverlay('pause');
   }
 
   openEndModal({ victory, floor, stats, shardsEarned }) {
-    this.endEyebrow.textContent = victory ? 'PROTOCOLO OVERMIND NEUTRALIZADO' : 'SEÑAL DE OPERADOR PERDIDA';
-    this.endTitle.textContent = victory ? '¡BRECHA COMPLETADA!' : 'CONEXIÓN TERMINADA';
+    this.endEyebrow.textContent = victory ? 'CÚPULA DEL CÉNIT ALCANZADA' : 'ECO RECUPERADO POR EL SANTUARIO';
+    this.endTitle.textContent = victory ? '¡UMBRAL CONQUISTADO!' : 'CONCIENCIA REIMPRESA';
     this.endTitle.className = `end-title ${victory ? 'victory' : 'defeat'}`;
     this.endSubtitle.textContent = victory
-      ? 'Has destruido a los 3 Centinelas del Núcleo. Puedes extraer tus datos al Hub o continuar en Modo Infinito.'
-      : 'Tus Núcleos de Datos se han guardado automáticamente. Instala Implantes Permanentes en el Hub para volver más fuerte.';
+      ? 'Has vencido al Arconte Solis. Vespera puede extraer tu señal al Santuario o abrir la Brecha Astral (Modo Infinito).'
+      : 'Vespera recuperó tus sinapsis antes del colapso. Graba nuevos Sellos en el Santuario y regresa más cerca del 70%.';
 
     const mins = Math.floor(stats.time / 60);
     const secs = String(Math.floor(stats.time % 60)).padStart(2, '0');
     this.endStats.innerHTML = `
       <div class="stat-box"><div class="stat-box-label">SECTOR ALCANZADO</div><div class="stat-box-val">SECTOR 0${floor}</div></div>
+      <div class="stat-box"><div class="stat-box-label">POTENCIAL MENTAL</div><div class="stat-box-val">${Math.floor(this.game.player.mentalPotential)}%</div></div>
       <div class="stat-box"><div class="stat-box-label">ENEMIGOS ABATIDOS</div><div class="stat-box-val">${stats.kills}</div></div>
-      <div class="stat-box"><div class="stat-box-label">SALAS DESPEJADAS</div><div class="stat-box-val">${stats.roomsCleared}</div></div>
-      <div class="stat-box"><div class="stat-box-label">TIEMPO / MODS</div><div class="stat-box-val">${mins}:${secs} · ${this.game.player.acquiredMods.length}</div></div>
+      <div class="stat-box"><div class="stat-box-label">TIEMPO / SINAPSIS</div><div class="stat-box-val">${mins}:${secs} · ${this.game.player.acquiredMods.length}</div></div>
     `;
     this.endShardsEarned.textContent = `+${shardsEarned} ✦`;
 
-    if (victory) {
-      this.btnEndless.classList.remove('hidden');
-    } else {
-      this.btnEndless.classList.add('hidden');
-    }
+    if (victory) this.btnEndless.classList.remove('hidden');
+    else this.btnEndless.classList.add('hidden');
 
     this.showOnlyOverlay('end');
   }
