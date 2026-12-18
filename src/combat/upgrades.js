@@ -221,9 +221,9 @@ export const UPGRADES_POOL = [
     tag: 'ALTO RIESGO / POTENCIAL',
     desc: '+58% daño mágico y +10% Potencial Mental inmediato, pero reduce tu HP máximo en 20%.',
     maxStacks: 1,
-    apply(p) {
+    apply(p, game) {
       p.mods.damageMult *= 1.58;
-      p.addMentalPotential(10);
+      p.addMentalPotential(10, game);
       p.maxHp = Math.max(50, Math.round(p.maxHp * 0.8));
       p.hp = Math.min(p.hp, p.maxHp);
     },

@@ -58,6 +58,7 @@ export class Renderer {
   }
 
   render(ctx, viewW, viewH, game, dt) {
+    if (viewW <= 0 || viewH <= 0) return;
     this.time += dt;
     const theme = this._themeFor(game.floor || 1);
 
@@ -219,7 +220,7 @@ export class Renderer {
       ctx.globalAlpha = alpha;
       ctx.lineWidth = s.lineWidth * alpha + 1;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y, Math.max(1, s.radius), 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -598,19 +599,19 @@ export class Renderer {
   }
 
   _drawSpawnPortal(ctx, e) {
-    const progress = 1 - e.spawnWarmup / (e.isBoss ? 0.85 : 0.55);
+    const progress = Math.max(0.02, Math.min(1, 1 - e.spawnWarmup / (e.isBoss ? 0.85 : 0.55)));
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.strokeStyle = e.color;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.arc(0, 0, e.radius * (1.8 - progress * 0.8), 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(2, e.radius * (1.8 - progress * 0.8)), 0, Math.PI * 2);
     ctx.stroke();
 
     ctx.globalAlpha = 0.25 + progress * 0.4;
     ctx.fillStyle = e.color;
     ctx.beginPath();
-    ctx.arc(0, 0, e.radius * progress, 0, Math.PI * 2);
+    ctx.arc(0, 0, Math.max(1, e.radius * progress), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -889,7 +890,7 @@ export class Renderer {
   }
 
   _drawSlashArc(ctx, sl) {
-    const t = sl.life / sl.maxLife;
+    const t = Math.max(0.01, Math.min(1, sl.life / sl.maxLife));
     ctx.save();
     ctx.translate(sl.x, sl.y);
     ctx.rotate(sl.angle);

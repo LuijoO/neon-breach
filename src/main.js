@@ -219,9 +219,8 @@ class Umbral70Game {
       }
     }
 
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i];
-      if (e.spawnWarmup > 0) continue;
+    for (const e of this.enemies.slice()) {
+      if (!e || e.hp <= 0 || e.spawnWarmup > 0) continue;
       const d = dist(x, y, e.x, e.y);
       if (d <= radius + e.radius) {
         const ang = angleBetween(x, y, e.x, e.y);
@@ -255,9 +254,8 @@ class Umbral70Game {
       }
     }
 
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i];
-      if (e.spawnWarmup > 0) continue;
+    for (const e of this.enemies.slice()) {
+      if (!e || e.hp <= 0 || e.spawnWarmup > 0) continue;
       if (dist(barrel.x, barrel.y, e.x, e.y) <= blastR + e.radius) {
         this.damageEnemy(e, dmg, true, { triggerHooks: false });
       }
@@ -363,9 +361,9 @@ class Umbral70Game {
       const r = 98 + this.player.mods.explodeOnKill * 24;
       const blastDmg = (28 + this.player.mods.explodeOnKill * 18) * this.player.mods.damageMult * this.player.potentialDamageBonus;
       this.fx.spawnShockwave(e.x, e.y, r, '#b45cff', 0.28, 3);
-      for (let i = this.enemies.length - 1; i >= 0; i--) {
-        const other = this.enemies[i];
-        if (other.spawnWarmup <= 0 && dist(e.x, e.y, other.x, other.y) <= r + other.radius) {
+      for (const other of this.enemies.slice()) {
+        if (!other || other.hp <= 0 || other.spawnWarmup > 0) continue;
+        if (dist(e.x, e.y, other.x, other.y) <= r + other.radius) {
           this.damageEnemy(other, blastDmg, false, { triggerHooks: false });
         }
       }
@@ -584,29 +582,34 @@ class Umbral70Game {
   }
 
   _loop(now) {
-    const rawDt = Math.min(0.05, (now - this._lastTime) / 1000);
+    requestAnimationFrame((t) => this._loop(t));
+
+    const rawDt = clamp((now - this._lastTime) / 1000, 0, 0.05);
     this._lastTime = now;
 
-    if (this.input.consumeMute()) this.toggleMute();
-    if (this.input.consumePause()) {
-      if (this.state === 'playing' || this.state === 'pause' || this.state === 'shop') {
-        this.togglePause();
+    try {
+      if (this.input.consumeMute()) this.toggleMute();
+      if (this.input.consumePause()) {
+        if (this.state === 'playing' || this.state === 'pause' || this.state === 'shop') {
+          this.togglePause();
+        }
       }
-    }
 
-    if (this.state === 'playing') {
-      this._accum += rawDt;
-      while (this._accum >= FIXED_DT) {
-        this._fixedUpdate(FIXED_DT);
-        this._accum -= FIXED_DT;
+      if (this.state === 'playing') {
+        this._accum += rawDt;
+        while (this._accum >= FIXED_DT) {
+          this._fixedUpdate(FIXED_DT);
+          this._accum -= FIXED_DT;
+        }
+        this.ui.updateHUD(rawDt);
+      } else {
+        this.input.clearTransient();
       }
-      this.ui.updateHUD(rawDt);
-    } else {
-      this.input.clearTransient();
-    }
 
-    this.renderer.render(this.ctx, this.viewW, this.viewH, this, rawDt);
-    requestAnimationFrame((t) => this._loop(t));
+      this.renderer.render(this.ctx, this.viewW, this.viewH, this, rawDt);
+    } catch (err) {
+      console.error('[UMBRAL 70] Runtime error caught in loop:', err);
+    }
   }
 
   _fixedUpdate(dt) {
@@ -650,14 +653,14 @@ class Umbral70Game {
       this.viewH
     );
 
-    for (let i = this.enemies.length - 1; i >= 0; i--) {
-      const e = this.enemies[i];
+    for (const e of this.enemies.slice()) {
+      if (!e || e.hp <= 0) continue;
       if (e.isBoss) updateBoss(e, dt, player, room, this);
       else updateEnemy(e, dt, player, room, this);
 
-      if (e.spawnWarmup <= 0 && dist(e.x, e.y, player.x, player.y) < e.radius + player.radius) {
+      if (e.hp > 0 && e.spawnWarmup <= 0 && dist(e.x, e.y, player.x, player.y) < e.radius + player.radius) {
         player.takeDamage(e.contactDmg, this);
-        if (e.type === 'swarmer') {
+        if (e.type === 'swarmer' && e.hp > 0) {
           this._killEnemy(e);
         }
       }
@@ -692,9 +695,8 @@ class Umbral70Game {
     if (blades.length > 0) {
       const bladeDmg = 18 * player.mods.damageMult * player.potentialDamageBonus;
       for (const blade of blades) {
-        for (let i = this.enemies.length - 1; i >= 0; i--) {
-          const e = this.enemies[i];
-          if (e.spawnWarmup > 0 || e.orbitalHitCd > 0) continue;
+        for (const e of this.enemies.slice()) {
+          if (!e || e.hp <= 0 || e.spawnWarmup > 0 || e.orbitalHitCd > 0) continue;
           if (dist(blade.x, blade.y, e.x, e.y) < blade.radius + e.radius) {
             e.orbitalHitCd = 0.28;
             this.damageEnemy(e, bladeDmg, false, {
@@ -871,9 +873,8 @@ class Umbral70Game {
         }
 
         let consumed = false;
-        for (let j = this.enemies.length - 1; j >= 0; j--) {
-          const e = this.enemies[j];
-          if (e.spawnWarmup > 0 || p.hitIds.has(e.id)) continue;
+        for (const e of this.enemies.slice()) {
+          if (!e || e.hp <= 0 || e.spawnWarmup > 0 || p.hitIds.has(e.id)) continue;
           if (dist(p.x, p.y, e.x, e.y) <= p.radius + e.radius) {
             p.hitIds.add(e.id);
             const ang = Math.atan2(p.vy, p.vx);

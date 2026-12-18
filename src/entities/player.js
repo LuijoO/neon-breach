@@ -145,7 +145,7 @@ export class Player {
 
   applyUpgrade(upgrade, game = null) {
     this.acquiredMods.push(upgrade);
-    upgrade.apply(this);
+    upgrade.apply(this, game);
     this.addMentalPotential(5, game);
   }
 
@@ -381,10 +381,9 @@ export class Player {
       const slashColor = this.mentalPotential >= 70 ? '#ffe066' : w.color;
       game.fx.spawnSlashArc(this.x, this.y, this.aimAngle, slashRange, w.meleeArc.angle, slashColor, this.slashFlip);
 
-      // Cleave enemies inside crescent arc
-      for (let i = game.enemies.length - 1; i >= 0; i--) {
-        const e = game.enemies[i];
-        if (e.spawnWarmup > 0) continue;
+      // Cleave enemies inside crescent arc (snapshot prevents array-mutation crash on multi-kills)
+      for (const e of game.enemies.slice()) {
+        if (!e || e.hp <= 0 || e.spawnWarmup > 0) continue;
         const d = dist(this.x, this.y, e.x, e.y);
         if (d <= slashRange + e.radius) {
           let diff = angleBetween(this.x, this.y, e.x, e.y) - this.aimAngle;
