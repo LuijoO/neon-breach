@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON BREACH // Cyberpunk Action Roguelite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Subtle CRT / Cyberpunk vignette -->
+    <div class="scanline-overlay" aria-hidden="true"></div>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-left">
+        <div class="stat-panel">
+          <div class="bar-row">
+            <span class="bar-label cyan">HP</span>
+            <div class="bar-track hp-track">
+              <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+              <span id="hud-hp-text" class="bar-value">100 / 100</span>
+            </div>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label blue">SHD</span>
+            <div id="hud-shield-pips" class="pip-row"></div>
+          </div>
+          <div class="bar-row compact-row">
+            <div class="mini-block">
+              <span class="mini-label">DASH</span>
+              <div id="hud-dash-pips" class="pip-row"></div>
+            </div>
+            <div class="mini-block">
+              <span class="mini-label">EMP [RMB/Q]</span>
+              <div class="bar-track emp-track">
+                <div id="hud-emp-fill" class="bar-fill emp-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="currency-row">
+          <div class="chip credits-chip" title="Créditos de la incursión (Tienda)">
+            <span class="chip-icon">◈</span>
+            <span id="hud-credits">0</span>
+          </div>
+          <div class="chip shards-chip" title="Núcleos de Datos (Meta-progresión)">
+            <span class="chip-icon">✦</span>
+            <span id="hud-shards">0</span>
+          </div>
+          <div class="chip weapon-chip">
+            <span id="hud-weapon-name">PULSE CARBINE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-center">
+        <div id="sector-banner" class="sector-pill">SECTOR 01 // SUB-RED</div>
+        <div id="room-status" class="room-status">ZONA SEGURA</div>
+
+        <!-- Boss Health Bar -->
+        <div id="boss-bar-container" class="boss-bar-container hidden">
+          <div class="boss-header">
+            <span id="boss-name" class="boss-name">WARDEN-09</span>
+            <span id="boss-phase" class="boss-phase">FASE I</span>
+          </div>
+          <div class="boss-track">
+            <div id="boss-hp-fill" class="boss-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="minimap-frame">
+          <canvas id="minimap-canvas" width="164" height="124"></canvas>
+          <div class="minimap-legend">
+            <span class="leg-item"><i class="dot cyan"></i>Tú</span>
+            <span class="leg-item"><i class="dot amber"></i>Tienda</span>
+            <span class="leg-item"><i class="dot lime"></i>Mod</span>
+            <span class="leg-item"><i class="dot magenta"></i>Jefe</span>
+          </div>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="icon-btn" title="Silenciar / Activar audio (M)">🔊</button>
+          <button id="btn-pause" class="icon-btn" title="Pausa (ESC)">⏸</button>
+        </div>
+      </div>
+
+      <div class="hud-bottom-left">
+        <div id="hud-mods-bar" class="mods-bar"></div>
+      </div>
+
+      <div class="hud-bottom-center">
+        <div id="interact-prompt" class="interact-prompt hidden">
+          Pulsa <kbd>E</kbd> para interactuar
+        </div>
+        <div id="toast-banner" class="toast-banner hidden"></div>
+      </div>
+    </div>
+
+    <!-- MAIN HUB / START OVERLAY -->
+    <div id="hub-overlay" class="overlay">
+      <div class="hub-card">
+        <header class="hub-header">
+          <div class="title-group">
+            <div class="eyebrow">ROGUELITE DE ACCIÓN CYBERPUNK // v1.0</div>
+            <h1 class="neon-title">NEON <span>BREACH</span></h1>
+            <p class="subtitle">Infíltrate en sectores procedurales, esquiva lluvias de plasma, combina cyber-mods y destruye a los Centinelas del Núcleo.</p>
+          </div>
+          <div class="hub-meta-stats">
+            <div class="meta-badge shards-badge">
+              <span class="meta-label">NÚCLEOS DE DATOS</span>
+              <span id="hub-shards" class="meta-value">0</span>
+            </div>
+            <div class="meta-badge">
+              <span class="meta-label">MEJOR SECTOR</span>
+              <span id="hub-best-floor" class="meta-value">0</span>
+            </div>
+            <div class="meta-badge">
+              <span class="meta-label">INCURSIONES</span>
+              <span id="hub-runs" class="meta-value">0</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="hub-tabs">
+          <button class="tab-btn active" data-tab="deploy">⚡ DESPLIEGUE & ARMAMENTO</button>
+          <button class="tab-btn" data-tab="implants">🧬 IMPLANTES PERMANENTES</button>
+          <button class="tab-btn" data-tab="controls">🎮 CONTROLES & GUÍA</button>
+        </div>
+
+        <section id="tab-deploy" class="hub-section">
+          <div class="section-heading">SELECCIONA TU ARMA PRINCIPAL</div>
+          <div id="weapon-grid" class="weapon-grid"></div>
+          <div class="deploy-footer">
+            <div class="seed-box">
+              <label for="seed-input">SEMILLA (OPCIONAL):</label>
+              <input id="seed-input" type="text" placeholder="ALEATORIA" maxlength="14" />
+            </div>
+            <button id="btn-start-run" class="primary-neon-btn">
+              <span>INICIAR INCURSIÓN</span>
+              <small>ENTRAR AL SECTOR 01 →</small>
+            </button>
+          </div>
+        </section>
+
+        <section id="tab-implants" class="hub-section hidden">
+          <div class="section-heading">
+            <span>MEJORAS PERMANENTES DEL OPERADOR</span>
+            <span class="hint-text">Se conservan entre todas tus partidas</span>
+          </div>
+          <div id="implants-grid" class="implants-grid"></div>
+        </section>
+
+        <section id="tab-controls" class="hub-section hidden">
+          <div class="controls-grid">
+            <div class="ctrl-item"><kbd>W A S D</kbd><span>Movimiento omnidireccional</span></div>
+            <div class="ctrl-item"><kbd>RATÓN + CLIC IZQ</kbd><span>Apuntar y disparar (mantener)</span></div>
+            <div class="ctrl-item"><kbd>ESPACIO / SHIFT</kbd><span>Dash cibernético (invulnerable a balas)</span></div>
+            <div class="ctrl-item"><kbd>CLIC DER / Q</kbd><span>Pulso EMP (borra balas cercanas y aturde)</span></div>
+            <div class="ctrl-item"><kbd>E</kbd><span>Interactuar (Terminales, Tienda, Portal)</span></div>
+            <div class="ctrl-item"><kbd>ESC / P</kbd><span>Pausar e inspeccionar build</span></div>
+          </div>
+          <div class="tips-box">
+            <strong>Consejos tácticos:</strong> Dispara a los <span class="amber-txt">barriles de plasma</span> para detonaciones en área. Usa el <strong>Dash</strong> a través de proyectiles enemigos y busca la sala de <span class="lime-txt">Terminal Mod</span> y la <span class="amber-txt">Tienda</span> antes de enfrentarte al <span class="magenta-txt">Jefe del Sector</span>.
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- UPGRADE DRAFT MODAL -->
+    <div id="upgrade-overlay" class="overlay hidden">
+      <div class="modal-card wide-modal">
+        <div class="modal-header">
+          <div>
+            <div class="eyebrow lime-txt">TERMINAL DE CYBER-MODS DETECTADA</div>
+            <h2>ELIGE UNA MEJORA DE COMBATE</h2>
+          </div>
+          <button id="btn-reroll-upgrades" class="secondary-btn">
+            ↻ RE-ESCANEAR (<span id="reroll-cost">20</span> ◈)
+          </button>
+        </div>
+        <div id="upgrade-cards" class="upgrade-cards"></div>
+      </div>
+    </div>
+
+    <!-- CYBER SHOP MODAL -->
+    <div id="shop-overlay" class="overlay hidden">
+      <div class="modal-card wide-modal">
+        <div class="modal-header">
+          <div>
+            <div class="eyebrow amber-txt">MERCADO NEGRO // SANTUARIO DEL SECTOR</div>
+            <h2>SUMINISTROS TÁCTICOS</h2>
+          </div>
+          <div class="chip credits-chip large-chip">
+            <span class="chip-icon">◈</span>
+            <span id="shop-credits">0</span>
+          </div>
+        </div>
+        <div id="shop-items" class="shop-grid"></div>
+        <div class="modal-footer">
+          <button id="btn-close-shop" class="secondary-btn">SALIR DE LA TIENDA [ESC]</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="modal-card narrow-modal">
+        <div class="eyebrow cyan-txt">SISTEMA EN ESPERA</div>
+        <h2>INCURSIÓN PAUSADA</h2>
+        <div id="pause-stats" class="summary-stats"></div>
+        <div class="modal-stack-actions">
+          <button id="btn-resume" class="primary-neon-btn">REANUDAR COMBATE</button>
+          <button id="btn-abandon" class="danger-btn">ABANDONAR Y VOLVER AL HUB</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RUN END (VICTORY / DEFEAT) MODAL -->
+    <div id="end-overlay" class="overlay hidden">
+      <div class="modal-card medium-modal">
+        <div id="end-eyebrow" class="eyebrow">SEÑAL INTERRUMPIDA</div>
+        <h2 id="end-title" class="end-title">CONEXIÓN TERMINADA</h2>
+        <p id="end-subtitle" class="subtitle"></p>
+
+        <div id="end-stats" class="summary-stats"></div>
+
+        <div class="shards-earned-box">
+          <span>NÚCLEOS DE DATOS ASEGURADOS</span>
+          <strong id="end-shards-earned">+0 ✦</strong>
+        </div>
+
+        <div class="end-actions">
+          <button id="btn-endless" class="primary-neon-btn hidden">CONTINUAR EN MODO INFINITO →</button>
+          <button id="btn-retry" class="primary-neon-btn">NUEVA INCURSIÓN</button>
+          <button id="btn-to-hub" class="secondary-btn">VOLVER AL HUB (IMPLANTES)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
