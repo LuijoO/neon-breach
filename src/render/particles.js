@@ -112,13 +112,14 @@ export class EffectsManager {
     });
   }
 
-  spawnAfterimage(x, y, angle, radius, color = '#2ee6c5') {
+  spawnAfterimage(x, y, angle, radius, color = '#2ee6c5', facing = 1) {
     this.afterimages.push({
       x,
       y,
       angle,
       radius,
       color,
+      facing,
       life: 0.24,
       maxLife: 0.24,
     });

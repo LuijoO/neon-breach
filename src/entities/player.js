@@ -14,6 +14,8 @@ export class Player {
     this.radius = 15;
     this.aimAngle = 0;
     this.walkCycle = 0;
+    this.squashX = 1;
+    this.squashY = 1;
     this.cloakTrail = [];
 
     // Health & regenerating Astral Shield
@@ -223,6 +225,8 @@ export class Player {
         this.dashDirY = Math.sin(this.aimAngle);
       }
       this.afterimageAccum = 0;
+      this.squashX = 1.32;
+      this.squashY = 0.74;
       game.audio.playDash();
       const dashCol = this.mentalPotential >= 70 ? '#ffe066' : '#2ee6c5';
       game.fx.spawnBurst(this.x, this.y, 12, {
@@ -302,7 +306,8 @@ export class Player {
           this.y,
           this.aimAngle,
           this.radius,
-          this.mentalPotential >= 70 ? '#ffe066' : '#2ee6c5'
+          this.mentalPotential >= 70 ? '#ffe066' : '#2ee6c5',
+          Math.cos(this.aimAngle) < 0 ? -1 : 1
         );
       }
     } else {
@@ -315,6 +320,11 @@ export class Player {
 
     const spd = Math.hypot(this.vx, this.vy);
     if (spd > 20) this.walkCycle += dt * (spd * 0.045);
+
+    // Smoothly damp squash & stretch back to (1, 1)
+    const sqDamp = 1 - Math.exp(-14 * dt);
+    this.squashX += (1 - this.squashX) * sqDamp;
+    this.squashY += (1 - this.squashY) * sqDamp;
 
     this.x += this.vx * dt;
     this.y += this.vy * dt;
@@ -363,6 +373,8 @@ export class Player {
     const rate = w.fireRate * this.mods.fireRateMult * this.potentialFireRateBonus;
     this.fireTimer = 1 / rate;
     this.shotsFiredCount += 1;
+    this.squashX = 1.22;
+    this.squashY = 0.84;
 
     const totalProj = w.projectiles + this.mods.extraProjectiles;
     const spread = w.spread + this.mods.extraSpread;

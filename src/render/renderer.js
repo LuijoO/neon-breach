@@ -2,7 +2,17 @@
 // Features: pre-baked hand-painted sector arena floors, 2.5D beveled stone architecture + diagonal cast shadows,
 // Hades floating door reward medallions, bold ink-outlined Kael/enemies/bosses, ambient embers & brazier smoke
 import { GlowCache } from './glowCache.js';
+import { SpriteBank } from './spriteBank.js';
 import { ROOM_W, ROOM_H, WALL_T, getDoorRect } from '../dungeon/generator.js';
+
+const ENEMY_SPRITE_SIZE = {
+  stalker: 58,
+  sentinel: 64,
+  sniper: 56,
+  turret: 66,
+  swarmer: 46,
+  enforcer: 84,
+};
 
 const FLOOR_W = ROOM_W - WALL_T * 2;
 const FLOOR_H = ROOM_H - WALL_T * 2;
@@ -70,6 +80,7 @@ const SECTOR_THEMES = [
 export class Renderer {
   constructor() {
     this.glow = new GlowCache();
+    this.sprites = new SpriteBank();
     this.time = 0;
     this.bakedFloors = new Map();
     this.sanctuaryImg = null;
@@ -183,50 +194,63 @@ export class Renderer {
       this._drawObstacle(ctx, obs, theme);
     }
 
-    // 5. Interactables (Altar de Sinapsis, Mercader, Portal) + clear floating labels
-    for (const it of room.interactables) {
-      this._drawInteractable(ctx, it);
-    }
-
-    // 6. Explosive ember urns & astral mines
-    for (const b of room.barrels) {
-      if (!b.exploded) this._drawBarrel(ctx, b);
-    }
+    // 5. Astral mines & Pickups
     for (const m of room.mines) {
       this._drawMine(ctx, m);
     }
-
-    // 7. Pickups
     for (const p of room.pickups) {
       this._drawPickup(ctx, p);
     }
 
-    // 8. Paso Astral Afterimages
+    // 6. Paso Astral Sprite Afterimages
+    const kaelSpriteEntry = this.sprites.get('kael');
     for (const a of game.fx.afterimages) {
-      const alpha = (a.life / a.maxLife) * 0.48;
+      const alpha = (a.life / a.maxLife) * 0.52;
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(a.x, a.y);
-      ctx.fillStyle = a.color;
-      ctx.beginPath();
-      ctx.arc(0, 0, a.radius * 0.95, 0, Math.PI * 2);
-      ctx.fill();
+      if (kaelSpriteEntry) {
+        const ghost = a.color === '#ffe066' ? kaelSpriteEntry.ghostGold : kaelSpriteEntry.ghostCyan;
+        ctx.scale(a.facing || 1, 1);
+        ctx.drawImage(ghost, -35, -52, 70, 70);
+      } else {
+        ctx.fillStyle = a.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, a.radius * 0.95, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
-    // 9. Enemy telegraphs
+    // 7. Enemy telegraphs (under actors)
     for (const e of game.enemies) {
       this._drawEnemyTelegraph(ctx, e);
     }
 
-    // 10. Enemies & Bosses (Hades bold ink silhouettes)
-    for (const e of game.enemies) {
-      if (e.spawnWarmup > 0) this._drawSpawnPortal(ctx, e);
-      else this._drawEnemy(ctx, e);
+    // 8. Y-Depth Sorted 2.5D Actors & Illustrated Props (true Hades overlap!)
+    const drawables = [];
+    for (const it of room.interactables) {
+      drawables.push({ y: it.y, kind: 'interactable', obj: it });
     }
+    for (const b of room.barrels) {
+      if (!b.exploded) drawables.push({ y: b.y, kind: 'barrel', obj: b });
+    }
+    for (const e of game.enemies) {
+      drawables.push({ y: e.y, kind: 'enemy', obj: e });
+    }
+    drawables.push({ y: player.y, kind: 'player', obj: player });
 
-    // 11. Kael Vance (detailed Hades-inked young mage with dual billowing cloak)
-    this._drawKael(ctx, player);
+    drawables.sort((a, b) => a.y - b.y);
+    for (const item of drawables) {
+      if (item.kind === 'interactable') this._drawInteractable(ctx, item.obj);
+      else if (item.kind === 'barrel') this._drawBarrel(ctx, item.obj);
+      else if (item.kind === 'enemy') {
+        if (item.obj.spawnWarmup > 0) this._drawSpawnPortal(ctx, item.obj);
+        else this._drawEnemy(ctx, item.obj);
+      } else {
+        this._drawKael(ctx, item.obj);
+      }
+    }
 
     // 12. Sweeping Hades-style Crescent Melee Slash Arcs
     for (const sl of game.fx.slashArcs) {
@@ -696,35 +720,30 @@ export class Renderer {
   }
 
   _drawBarrel(ctx, b) {
-    const pulse = 0.78 + Math.sin(this.time * 6 + b.x) * 0.22;
+    const pulse = 1 + Math.sin(this.time * 6 + b.x) * 0.03;
     ctx.save();
     ctx.translate(b.x, b.y);
 
     // Cast shadow
-    ctx.fillStyle = 'rgba(5, 3, 7, 0.52)';
+    ctx.fillStyle = 'rgba(5, 3, 7, 0.56)';
     ctx.beginPath();
-    ctx.ellipse(5, 6, b.radius, b.radius * 0.72, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(5, 10, b.radius * 1.05, b.radius * 0.62, 0.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Explosive arcane urn with bold ink outline
-    ctx.fillStyle = '#3c180e';
-    ctx.strokeStyle = '#09080d';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.strokeStyle = '#ff7b29';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(0, 0, b.radius - 2.5, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = `rgba(255, 214, 102, ${pulse})`;
-    ctx.beginPath();
-    ctx.arc(0, 0, b.radius * 0.45, 0, Math.PI * 2);
-    ctx.fill();
+    const urn = this.sprites.get('prop_urn');
+    if (urn) {
+      const sz = 46;
+      ctx.scale(pulse, 1 / pulse);
+      ctx.drawImage(urn.img, -sz / 2, -sz * 0.72, sz, sz);
+    } else {
+      ctx.fillStyle = '#3c180e';
+      ctx.strokeStyle = '#09080d';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, b.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -778,37 +797,29 @@ export class Renderer {
       ctx.arc(0, 0, it.radius * 0.65, 0, Math.PI * 1.5);
       ctx.stroke();
     } else {
-      const col = it.used ? '#524756' : it.type === 'shop_kiosk' ? '#ffca28' : '#2ee6c5';
-      ctx.fillStyle = '#180f18';
-      ctx.strokeStyle = '#09080d';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(0, 0, it.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.strokeStyle = col;
-      ctx.lineWidth = 2.6;
-      ctx.stroke();
-
-      if (!it.used) {
-        ctx.strokeStyle = '#d4a843';
-        ctx.globalAlpha = 0.52;
-        ctx.lineWidth = 1.5;
+      const spriteId = it.type === 'shop_kiosk' ? 'prop_merchant' : 'prop_altar';
+      const sprite = this.sprites.get(spriteId);
+      if (sprite) {
+        const sz = it.type === 'shop_kiosk' ? 84 : 74;
+        const breathe = 1 + Math.sin(this.time * 3.2) * 0.025;
+        ctx.save();
+        if (it.used) ctx.globalAlpha = 0.45;
+        ctx.scale(1 / breathe, breathe);
+        ctx.drawImage(sprite.img, -sz / 2, -sz * 0.78, sz, sz);
+        ctx.restore();
+      } else {
+        const col = it.used ? '#524756' : it.type === 'shop_kiosk' ? '#ffca28' : '#2ee6c5';
+        ctx.fillStyle = '#180f18';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
-        ctx.arc(0, 0, it.radius + 8 + pulse, 0, Math.PI * 2);
+        ctx.arc(0, 0, it.radius, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
-        ctx.globalAlpha = 1;
       }
-
-      ctx.fillStyle = col;
-      ctx.font = '900 19px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(it.type === 'shop_kiosk' ? '◈' : '✦', 0, 1);
     }
 
-    // Clear floating title above active interactable so players instantly recognize it
+    // Clear floating title above active interactable
     if (!it.used) {
       const tag =
         it.type === 'shop_kiosk'
@@ -817,14 +828,15 @@ export class Renderer {
           ? '▼ PORTAL AL SIGUIENTE SECTOR'
           : '✦ ALTAR DE SINAPSIS';
       const tagCol = it.type === 'shop_kiosk' ? '#ffca28' : it.type === 'next_floor' ? '#e2b8ff' : '#2ee6c5';
+      const labelY = it.type === 'next_floor' ? -it.radius - 16 : -66;
       ctx.font = '800 11px Consolas, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = '#09080d';
-      ctx.strokeText(tag, 0, -it.radius - 16 + pulse * 0.4);
+      ctx.strokeText(tag, 0, labelY + pulse * 0.4);
       ctx.fillStyle = tagCol;
-      ctx.fillText(tag, 0, -it.radius - 16 + pulse * 0.4);
+      ctx.fillText(tag, 0, labelY + pulse * 0.4);
     }
 
     ctx.restore();
@@ -911,122 +923,71 @@ export class Renderer {
     ctx.translate(e.x, e.y);
 
     // Diagonal Hades ground shadow
-    ctx.fillStyle = 'rgba(5, 3, 8, 0.58)';
+    ctx.fillStyle = 'rgba(5, 3, 8, 0.6)';
     ctx.beginPath();
-    ctx.ellipse(5, e.radius * 0.68, e.radius * 0.95, e.radius * 0.5, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(5, e.radius * 0.68, e.radius * 1.05, e.radius * 0.52, 0.18, 0, Math.PI * 2);
     ctx.fill();
 
-    const plateFill = e.hitFlash > 0 ? '#ffffff' : e.chillTimer > 0 ? '#2b6cb0' : '#241824';
-    const rimCol = e.hitFlash > 0 ? '#ffffff' : e.chillTimer > 0 ? '#7dd3fc' : e.color;
-
-    ctx.save();
-    ctx.rotate(e.isBoss ? e.spinAngle : e.angle);
-    ctx.lineJoin = 'round';
-
-    // 1. Thick Hades black ink outer silhouette
-    ctx.fillStyle = plateFill;
-    ctx.strokeStyle = '#09080d';
-    ctx.lineWidth = e.isBoss ? 6 : 4.6;
-
-    if (e.isBoss) {
-      this._polygon(ctx, 8, e.radius);
-      ctx.fill();
-      ctx.stroke();
-
-      // Golden armor bevel trim
-      ctx.strokeStyle = e.phase === 2 ? '#ffe066' : '#d4a843';
-      ctx.lineWidth = 2.6;
-      this._polygon(ctx, 8, e.radius - 3);
-      ctx.stroke();
-
-      ctx.rotate(-e.spinAngle * 2);
-      ctx.strokeStyle = rimCol;
+    // Boss phase-2 golden aura ring under feet
+    if (e.isBoss && e.phase === 2) {
+      ctx.save();
+      ctx.rotate(this.time * 1.6);
+      ctx.strokeStyle = 'rgba(255, 224, 102, 0.55)';
       ctx.lineWidth = 2.4;
-      this._polygon(ctx, 4, e.radius * 0.6);
+      ctx.beginPath();
+      ctx.arc(0, 10, e.radius + 14, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
+    }
 
-      // Saturated glowing psychic core
-      ctx.fillStyle = e.phase === 2 ? '#ffe066' : rimCol;
-      ctx.beginPath();
-      ctx.arc(0, 0, e.radius * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (e.shape === 'diamond') {
-      ctx.beginPath();
-      ctx.moveTo(e.radius + 5, 0);
-      ctx.lineTo(0, e.radius * 0.85);
-      ctx.lineTo(-e.radius, 0);
-      ctx.lineTo(0, -e.radius * 0.85);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = rimCol;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = rimCol;
-      ctx.beginPath();
-      ctx.arc(2, 0, 4, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (e.shape === 'tri') {
-      ctx.beginPath();
-      ctx.moveTo(e.radius + 6, 0);
-      ctx.lineTo(-e.radius, e.radius * 0.92);
-      ctx.lineTo(-e.radius * 0.45, 0);
-      ctx.lineTo(-e.radius, -e.radius * 0.92);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = rimCol;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#ffe066';
-      ctx.beginPath();
-      ctx.arc(4, 0, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (e.shape === 'hex' || e.shape === 'heavy') {
-      this._polygon(ctx, 6, e.radius);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = rimCol;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.fillStyle = rimCol;
-      ctx.fillRect(0, -3.5, e.radius + 4, 7);
-    } else if (e.shape === 'oct') {
-      this._polygon(ctx, 8, e.radius);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = '#d4a843';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = rimCol;
-      ctx.beginPath();
-      ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
-      ctx.fill();
+    const spriteKey = e.isBoss ? 'boss_archon' : e.type;
+    const entry = this.sprites.get(spriteKey);
+
+    if (entry) {
+      const baseSize = e.isBoss ? 132 : ENEMY_SPRITE_SIZE[e.type] || 58;
+      const isFloating = e.isBoss || e.type === 'sniper' || e.type === 'turret' || e.type === 'swarmer';
+      const hoverY = isFloating ? Math.sin(this.time * (e.type === 'swarmer' ? 11 : 4.2) + e.x) * (e.isBoss ? 6 : 4) : 0;
+      const breathe = 1 + Math.sin(this.time * 5.2 + e.y) * 0.032;
+      const speedLean = Math.max(-0.14, Math.min(0.14, (e.vx || 0) * 0.0007));
+
+      // Flip horizontally toward target direction (boss_archon faces slightly left by default)
+      const facingRight = Math.cos(e.angle) >= 0;
+      const flipX = e.isBoss ? (facingRight ? -1 : 1) : e.type === 'turret' ? 1 : facingRight ? 1 : -1;
+
+      ctx.save();
+      ctx.translate(0, hoverY);
+      ctx.rotate(speedLean);
+      ctx.scale(flipX / breathe, breathe);
+
+      const drawY = -baseSize * (isFloating ? 0.62 : 0.78);
+      if (e.hitFlash > 0) {
+        ctx.drawImage(entry.flash, -baseSize / 2, drawY, baseSize, baseSize);
+      } else {
+        ctx.drawImage(entry.img, -baseSize / 2, drawY, baseSize, baseSize);
+        if (e.chillTimer > 0) {
+          ctx.globalAlpha = 0.45;
+          ctx.drawImage(entry.frost, -baseSize / 2, drawY, baseSize, baseSize);
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.restore();
     } else {
-      const pulse = 1 + Math.sin(this.time * 16) * 0.12;
+      // Vector fallback while sprite decodes
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
       ctx.beginPath();
-      ctx.arc(0, 0, e.radius * pulse, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = rimCol;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = rimCol;
-      ctx.beginPath();
-      ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.restore();
 
     if (!e.isBoss && e.hp < e.maxHp) {
-      const bw = e.radius * 2.3;
+      const barY = -(ENEMY_SPRITE_SIZE[e.type] || 56) * 0.78 - 8;
+      const bw = Math.max(34, e.radius * 2.2);
       const bh = 4.5;
       const bx = -bw / 2;
-      const by = -e.radius - 12;
       ctx.fillStyle = '#09080d';
-      ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+      ctx.fillRect(bx - 1, barY - 1, bw + 2, bh + 2);
       ctx.fillStyle = e.color;
-      ctx.fillRect(bx, by, bw * Math.max(0, e.hp / e.maxHp), bh);
+      ctx.fillRect(bx, barY, bw * Math.max(0, e.hp / e.maxHp), bh);
     }
 
     ctx.restore();
@@ -1035,16 +996,16 @@ export class Renderer {
   _drawKael(ctx, player) {
     // 1. Subtle ground positioning ring + Mental Potential sigil
     ctx.save();
-    ctx.translate(player.x, player.y + 8);
+    ctx.translate(player.x, player.y + 10);
     ctx.strokeStyle =
       player.potentialTier >= 3
-        ? 'rgba(255, 224, 102, 0.62)'
+        ? 'rgba(255, 224, 102, 0.68)'
         : player.potentialTier >= 2
-        ? 'rgba(180, 92, 255, 0.45)'
-        : 'rgba(46, 230, 197, 0.34)';
+        ? 'rgba(180, 92, 255, 0.48)'
+        : 'rgba(46, 230, 197, 0.36)';
     ctx.lineWidth = player.potentialTier >= 3 ? 2.4 : 1.6;
     ctx.beginPath();
-    ctx.ellipse(0, 0, player.radius + 8, (player.radius + 8) * 0.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, player.radius + 9, (player.radius + 9) * 0.56, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     if (player.potentialTier >= 2) {
@@ -1072,41 +1033,13 @@ export class Renderer {
       return;
     }
 
-    // 3. Dual-layered billowing Hades crimson & charcoal cloak
-    if (player.cloakTrail.length > 2) {
-      const mid = player.cloakTrail[Math.min(3, player.cloakTrail.length - 1)];
-      const tail = player.cloakTrail[player.cloakTrail.length - 1];
-      const sway = Math.sin(this.time * 10) * 3.5;
-
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#09080d';
-      ctx.lineWidth = 17;
-      ctx.beginPath();
-      ctx.moveTo(player.x, player.y + 2);
-      ctx.quadraticCurveTo(mid.x + sway, mid.y + 4, tail.x - Math.cos(player.aimAngle) * 11, tail.y - Math.sin(player.aimAngle) * 11 + 5);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#a81c32';
-      ctx.lineWidth = 12;
-      ctx.stroke();
-
-      ctx.strokeStyle = '#291722';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(player.x, player.y);
-      ctx.lineTo(tail.x - Math.cos(player.aimAngle) * 7, tail.y - Math.sin(player.aimAngle) * 7 + 3);
-      ctx.stroke();
-      ctx.restore();
-    }
-
     ctx.save();
     ctx.translate(player.x, player.y);
 
-    // Cast shadow
+    // Cast shadow anchored at Kael's boots
     ctx.fillStyle = 'rgba(5, 3, 8, 0.62)';
     ctx.beginPath();
-    ctx.ellipse(4, 13, 15, 8, 0.15, 0, Math.PI * 2);
+    ctx.ellipse(3, 12, 17, 8.5, 0.12, 0, Math.PI * 2);
     ctx.fill();
 
     // Astral Shield ring
@@ -1114,95 +1047,30 @@ export class Renderer {
       ctx.strokeStyle = 'rgba(212, 168, 67, 0.72)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.arc(0, 0, player.radius + 7, 0, Math.PI * 2);
+      ctx.ellipse(0, 4, player.radius + 11, (player.radius + 11) * 0.72, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    const bob = Math.sin(player.walkCycle) * 1.8;
-    ctx.translate(0, bob);
+    const entry = this.sprites.get('kael');
+    if (entry) {
+      const sz = 72;
+      const facing = Math.cos(player.aimAngle) < 0 ? -1 : 1;
+      const breathe = 1 + Math.sin(this.time * 5.2) * 0.028;
+      const runBob = Math.abs(Math.sin(player.walkCycle)) * -3.5;
+      const lean = Math.max(-0.14, Math.min(0.14, player.vx * 0.00055));
 
-    // Armored shoulders with bold Hades ink outline
-    ctx.fillStyle = player.hitFlash > 0 ? '#ffffff' : '#2d1e25';
-    ctx.strokeStyle = '#09080d';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 4, 13.5, 10.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+      ctx.translate(0, runBob);
+      ctx.rotate(lean);
+      ctx.scale(facing * (player.squashX / breathe), player.squashY * breathe);
 
-    // Crimson mantle + antique gold clasp
-    ctx.fillStyle = player.hitFlash > 0 ? '#ffffff' : '#a81c32';
-    ctx.beginPath();
-    ctx.arc(0, 4, 11, Math.PI * 0.14, Math.PI * 0.86);
-    ctx.fill();
-    ctx.fillStyle = '#e0b453';
-    ctx.fillRect(-4.5, 1.5, 9, 3.5);
-
-    // Casting hand / Glowing Astral Blade
-    const hx = Math.cos(player.aimAngle) * 17;
-    const hy = Math.sin(player.aimAngle) * 17;
-    ctx.save();
-    ctx.translate(hx, hy);
-    ctx.rotate(player.aimAngle);
-    const bladeCol = player.mentalPotential >= 70 ? '#ffe066' : player.weapon.color;
-    if (player.weapon.meleeArc) {
-      ctx.strokeStyle = '#09080d';
-      ctx.lineWidth = 3;
-      ctx.fillStyle = bladeCol;
-      ctx.beginPath();
-      ctx.moveTo(19, 0);
-      ctx.lineTo(-4, -4.5);
-      ctx.lineTo(-1, 0);
-      ctx.lineTo(-4, 4.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(14, 0);
-      ctx.lineTo(0, -1.8);
-      ctx.lineTo(0, 1.8);
-      ctx.closePath();
-      ctx.fill();
+      const drawImg = player.hitFlash > 0 ? entry.flash : entry.img;
+      ctx.drawImage(drawImg, -sz / 2, -sz * 0.76, sz, sz);
     } else {
-      ctx.fillStyle = bladeCol;
-      ctx.strokeStyle = '#09080d';
-      ctx.lineWidth = 2.6;
+      ctx.fillStyle = '#2ee6c5';
       ctx.beginPath();
-      ctx.arc(3, 0, 5.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
     }
-    ctx.restore();
-
-    // Kael's head with crisp ink outline & windswept dark hair
-    ctx.fillStyle = '#e8c1a7';
-    ctx.strokeStyle = '#09080d';
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(0, -4.5, 8.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = '#151722';
-    ctx.beginPath();
-    ctx.arc(0, -7, 9, Math.PI * 0.9, Math.PI * 2.1);
-    ctx.lineTo(11, -8);
-    ctx.lineTo(5.5, -16);
-    ctx.lineTo(0, -13.5);
-    ctx.lineTo(-6.5, -16);
-    ctx.lineTo(-11, -8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Glowing psychic cyan/gold eyes
-    const eyeDirX = Math.cos(player.aimAngle) * 3.2;
-    const eyeDirY = Math.sin(player.aimAngle) * 1.8;
-    ctx.fillStyle = player.mentalPotential >= 70 ? '#ffe066' : '#2ee6c5';
-    ctx.fillRect(eyeDirX - 3, -5 + eyeDirY, 2.6, 2.3);
-    ctx.fillRect(eyeDirX + 1, -5 + eyeDirY, 2.6, 2.3);
 
     ctx.restore();
   }
