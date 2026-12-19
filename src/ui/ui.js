@@ -1,8 +1,18 @@
-// UMBRAL 70 — Hades-Style HUD, Mental Potential Gauge, Live Dialogue Box, Sanctuary Hub & Modals
+// UMBRAL 70 — Professional Hades Bottom-Dock HUD, Radial Skill Cooldowns, Speaker Portraits & Clear Stat Highlights
 import { WEAPON_LIST } from '../combat/weapons.js';
 import { RARITY_LABEL } from '../combat/upgrades.js';
 import { IMPLANTS_CATALOG } from '../core/storage.js';
-import { DIALOGUE } from '../narrative/dialogue.js';
+import { DIALOGUE, PORTRAIT_SRC } from '../narrative/dialogue.js';
+
+function highlightNumbers(text) {
+  return text.replace(/([+-]?\d+(?:\.\d+)?%?s?)/g, '<span class="stat-hl">$1</span>');
+}
+
+const WEAPON_BADGES = {
+  astral_blade: { icon: '⚔', short: 'FILO' },
+  gravity_shards: { icon: '✹', short: 'LLUVIA' },
+  synaptic_lance: { icon: '⚡', short: 'LANZA' },
+};
 
 export class UIController {
   constructor(game) {
@@ -15,16 +25,26 @@ export class UIController {
 
   _cacheElements() {
     this.hud = document.getElementById('hud');
+    this.miniPortraitFrame = document.getElementById('hud-mini-portrait-frame');
     this.hpFill = document.getElementById('hud-hp-fill');
     this.hpText = document.getElementById('hud-hp-text');
     this.mentalFill = document.getElementById('hud-mental-fill');
     this.mentalText = document.getElementById('hud-mental-text');
+    this.mentalHint = document.getElementById('hud-mental-hint');
     this.shieldPips = document.getElementById('hud-shield-pips');
-    this.dashPips = document.getElementById('hud-dash-pips');
-    this.empFill = document.getElementById('hud-emp-fill');
     this.creditsEl = document.getElementById('hud-credits');
     this.shardsEl = document.getElementById('hud-shards');
-    this.weaponNameEl = document.getElementById('hud-weapon-name');
+
+    // Bottom Hades Ability Slots
+    this.skillWeaponIcon = document.getElementById('skill-weapon-icon');
+    this.skillWeaponLabel = document.getElementById('skill-weapon-label');
+    this.slotDash = document.getElementById('slot-dash');
+    this.skillDashCharges = document.getElementById('skill-dash-charges');
+    this.cdDash = document.getElementById('cd-dash');
+    this.slotEmp = document.getElementById('slot-emp');
+    this.skillEmpTimer = document.getElementById('skill-emp-timer');
+    this.cdEmp = document.getElementById('cd-emp');
+
     this.sectorBanner = document.getElementById('sector-banner');
     this.roomStatus = document.getElementById('room-status');
     this.modsBar = document.getElementById('hud-mods-bar');
@@ -32,6 +52,7 @@ export class UIController {
     this.toastBanner = document.getElementById('toast-banner');
 
     this.dialogueBox = document.getElementById('dialogue-box');
+    this.dialoguePortrait = document.getElementById('dialogue-portrait');
     this.dialogueSpeaker = document.getElementById('dialogue-speaker');
     this.dialogueText = document.getElementById('dialogue-text');
 
@@ -55,6 +76,7 @@ export class UIController {
     this.hubShards = document.getElementById('hub-shards');
     this.hubBestPotential = document.getElementById('hub-best-potential');
     this.hubRuns = document.getElementById('hub-runs');
+    this.hubQuoteAvatar = document.getElementById('hub-quote-avatar');
     this.hubQuoteSpeaker = document.getElementById('hub-quote-speaker');
     this.hubQuoteText = document.getElementById('hub-quote-text');
     this.weaponGrid = document.getElementById('weapon-grid');
@@ -79,13 +101,7 @@ export class UIController {
 
   _bindStaticListeners() {
     document.querySelectorAll('.tab-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.tab;
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        document.querySelectorAll('.hub-section').forEach((s) => s.classList.add('hidden'));
-        document.getElementById(`tab-${target}`).classList.remove('hidden');
-      });
+      btn.addEventListener('click', () => this.activateHubTab(btn.dataset.tab));
     });
 
     document.getElementById('btn-start-run').addEventListener('click', () => {
@@ -118,7 +134,6 @@ export class UIController {
     this.hubRuns.textContent = data.runsPlayed;
     this.updateMuteIcon(data.muted);
 
-    // Dynamic Hades-style Sanctuary quote
     let quote = DIALOGUE.sanctuary.firstRun;
     if (data.runsPlayed > 0) {
       if (data.lastRunVictory) {
@@ -127,6 +142,8 @@ export class UIController {
         quote = DIALOGUE.sanctuary.afterDefeat[data.runsPlayed % DIALOGUE.sanctuary.afterDefeat.length];
       }
     }
+    this.hubQuoteAvatar.src = PORTRAIT_SRC[quote.portrait] || PORTRAIT_SRC.vespera;
+    this.hubQuoteAvatar.alt = quote.speaker;
     this.hubQuoteSpeaker.textContent = quote.speaker;
     this.hubQuoteText.textContent = `«${quote.text}»`;
 
@@ -167,7 +184,7 @@ export class UIController {
           <span class="implant-name">${imp.name}</span>
           <span class="implant-lvl">NV ${lvl}/${imp.maxLevel}</span>
         </div>
-        <p class="implant-desc">${imp.desc}</p>
+        <p class="implant-desc">${highlightNumbers(imp.desc)}</p>
         <div class="implant-lvl">Activo: ${lvl > 0 ? imp.formatBonus(lvl) : 'Sellado'}</div>
       `;
       const btn = document.createElement('button');
@@ -188,6 +205,7 @@ export class UIController {
 
   showDialogue(entry, duration = 5.0) {
     if (!entry) return;
+    this.dialoguePortrait.src = PORTRAIT_SRC[entry.portrait] || PORTRAIT_SRC.kael;
     this.dialogueSpeaker.textContent = entry.speaker;
     this.dialogueText.textContent = entry.text;
     this.dialogueBox.classList.remove('hidden');
@@ -214,12 +232,15 @@ export class UIController {
       this.hud.classList.add('hidden');
       this.hubOverlay.classList.remove('hidden');
       this.renderHub();
-    } else {
-      this.hud.classList.remove('hidden');
+    } else if (name === 'upgrade' || name === 'shop' || name === 'pause' || name === 'end') {
+      // Hide busy HUD cleanly during choice/shop/end modals (Hades clarity!)
+      this.hud.classList.add('hidden');
       if (name === 'upgrade') this.upgradeOverlay.classList.remove('hidden');
       if (name === 'shop') this.shopOverlay.classList.remove('hidden');
       if (name === 'pause') this.pauseOverlay.classList.remove('hidden');
       if (name === 'end') this.endOverlay.classList.remove('hidden');
+    } else {
+      this.hud.classList.remove('hidden');
     }
   }
 
@@ -247,14 +268,14 @@ export class UIController {
     const room = this.game.currentRoom;
     if (!player || !room) return;
 
-    const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
-    this.hpFill.style.width = `${hpPct}%`;
-    this.hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+    // Reactive Kael mini-portrait border
+    const hpRatio = player.hp / player.maxHp;
+    this.miniPortraitFrame.classList.toggle('low-hp', hpRatio <= 0.3);
+    this.miniPortraitFrame.classList.toggle('ascended', player.mentalPotential >= 70 && hpRatio > 0.3);
 
-    // Mental Potential gauge (15% -> 70%)
-    const psiNorm = Math.max(0, Math.min(100, ((player.mentalPotential - 15) / 55) * 100));
-    this.mentalFill.style.width = `${Math.max(4, psiNorm)}%`;
-    this.mentalText.textContent = `${Math.floor(player.mentalPotential)}% · ${player.potentialTierName}`;
+    // HP & Égida
+    this.hpFill.style.width = `${Math.max(0, Math.min(100, hpRatio * 100))}%`;
+    this.hpText.textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
 
     let shdHtml = '';
     for (let i = 0; i < player.maxShield; i++) {
@@ -262,38 +283,64 @@ export class UIController {
     }
     this.shieldPips.innerHTML = shdHtml;
 
-    let dashHtml = '';
-    for (let i = 0; i < player.maxDashCharges; i++) {
-      dashHtml += `<span class="pip ${i < player.dashCharges ? 'dash-on' : ''}"></span>`;
+    // Mental Potential gauge + clear next-milestone explanation
+    const psiNorm = Math.max(0, Math.min(100, ((player.mentalPotential - 15) / 55) * 100));
+    this.mentalFill.style.width = `${Math.max(4, psiNorm)}%`;
+    this.mentalText.textContent = `${Math.floor(player.mentalPotential)}% · ${player.potentialTierName}`;
+
+    if (player.mentalPotential < 30) {
+      this.mentalHint.textContent = 'Próx. 30%: +15% Daño y Sello Rúnico';
+    } else if (player.mentalPotential < 50) {
+      this.mentalHint.textContent = 'Próx. 50%: +16% Vel. y Runa Orbital';
+    } else if (player.mentalPotential < 70) {
+      this.mentalHint.textContent = 'Próx. 70%: Estado Ascendido (+45% Daño)';
+    } else {
+      this.mentalHint.textContent = '★ ESTADO ASCENDIDO 70% ACTIVO';
     }
-    this.dashPips.innerHTML = dashHtml;
 
-    const empReadyPct = Math.max(0, Math.min(100, (1 - player.empCooldown / player.empMaxCooldown) * 100));
-    this.empFill.style.width = `${empReadyPct}%`;
-
+    // Currencies
     this.creditsEl.textContent = player.credits;
     this.shardsEl.textContent = player.shardsRun;
-    this.weaponNameEl.textContent = player.weapon.name;
 
+    // 3 Hades Skill Slots (Weapon, Dash radial CD, Colapso radial CD)
+    const wb = WEAPON_BADGES[player.weapon.id] || WEAPON_BADGES.astral_blade;
+    this.skillWeaponIcon.textContent = wb.icon;
+    this.skillWeaponLabel.textContent = wb.short;
+
+    this.skillDashCharges.textContent = `${player.dashCharges}/${player.maxDashCharges}`;
+    const dashCdPct =
+      player.dashCharges < player.maxDashCharges
+        ? Math.max(0, Math.min(100, (1 - player.dashRechargeTimer / player.dashCooldown) * 100))
+        : 0;
+    this.cdDash.style.setProperty('--cd', `${dashCdPct.toFixed(1)}%`);
+    this.slotDash.classList.toggle('on-cd', player.dashCharges === 0);
+
+    const empCdPct = player.empCooldown > 0 ? Math.max(0, Math.min(100, (player.empCooldown / player.empMaxCooldown) * 100)) : 0;
+    this.cdEmp.style.setProperty('--cd', `${empCdPct.toFixed(1)}%`);
+    this.slotEmp.classList.toggle('on-cd', player.empCooldown > 0);
+    this.skillEmpTimer.textContent = player.empCooldown > 0 ? `${player.empCooldown.toFixed(1)}s` : '';
+
+    // Sector banner & clear Objective line
     this.sectorBanner.textContent = this.game.dungeon.title;
     if (!room.cleared) {
       this.roomStatus.textContent =
         room.type === 'boss'
-          ? '⚠ GUARDIÁN DEL SECTOR DESPERTADO'
-          : `COMBATE EN LAS RUINAS — OLEADA ${room.wave}/${room.totalWaves}`;
+          ? 'Objetivo: ¡Derrota al Guardián del Sector!'
+          : `Objetivo: Elimina las amenazas (Oleada ${room.wave}/${room.totalWaves})`;
       this.roomStatus.classList.add('alert');
     } else {
       const labels = {
-        start: 'UMBRAL DE ENTRADA',
-        shop: 'MERCADER DE CENIZA // REFUGIO',
-        treasure: 'ALTAR DE SINAPSIS',
-        boss: 'GUARDIÁN DERROTADO — PORTAL ABIERTO',
-        combat: 'RUINAS DESPEJADAS — ÉGIDA RESTAURADA',
+        start: 'Objetivo: Elige una puerta para explorar las ruinas',
+        shop: 'Mercader de Ceniza · Pulsa [E] para comerciar o cruza una puerta',
+        treasure: 'Altar de Sinapsis · Pulsa [E] para elegir una Bendición',
+        boss: '¡Guardián derrotado! Recoge tu Altar y cruza el Portal [E]',
+        combat: 'Sala despejada · Elige tu siguiente puerta (mira el icono)',
       };
-      this.roomStatus.textContent = labels[room.type] || 'ZONA SEGURA';
+      this.roomStatus.textContent = labels[room.type] || 'Explora el sector';
       this.roomStatus.classList.remove('alert');
     }
 
+    // Boss bar
     const boss = this.game.enemies.find((e) => e.isBoss);
     if (boss) {
       this.bossBarContainer.classList.remove('hidden');
@@ -418,7 +465,7 @@ export class UIController {
           <span class="upg-rarity">${RARITY_LABEL[upg.rarity] || 'SINAPSIS'}</span>
         </div>
         <div class="upg-name">${upg.name}</div>
-        <p class="upg-desc">${upg.desc}</p>
+        <p class="upg-desc">${highlightNumbers(upg.desc)}</p>
         <div class="upg-tag">${upg.tag}</div>
       `;
       btn.addEventListener('click', () => this.game.selectUpgrade(upg));
@@ -438,7 +485,7 @@ export class UIController {
       card.className = `shop-card ${item.sold ? 'sold' : ''}`;
       card.innerHTML = `
         <div class="weapon-title" style="font-size:15px">${item.name}</div>
-        <p class="implant-desc">${item.desc}</p>
+        <p class="implant-desc">${highlightNumbers(item.desc)}</p>
       `;
       const btn = document.createElement('button');
       btn.className = 'shop-buy-btn';

@@ -1,16 +1,22 @@
-// UMBRAL 70 — Narrative dialogue bank (Hades-style snappy voice lines)
+// UMBRAL 70 — Narrative dialogue bank with speaker-specific Hades portraits ('kael' | 'vespera' | 'boss')
+
+export const PORTRAIT_SRC = {
+  kael: 'assets/kael_portrait.jpg',
+  vespera: 'assets/vespera_portrait.jpg',
+  boss: 'assets/boss_portrait.jpg',
+};
 
 export const DIALOGUE = {
   sanctuary: {
     firstRun: {
       speaker: 'VESPERA // ECO #07',
-      portrait: 'kael',
+      portrait: 'vespera',
       text: 'Despierta, Kael. Tu mente apenas roza el 15% y las ruinas allá fuera no esperan. Canaliza tu magia y avanza hacia la Cúpula.',
     },
     afterDefeat: [
       {
         speaker: 'VESPERA // ECO #07',
-        portrait: 'kael',
+        portrait: 'vespera',
         text: 'Otra caída, otra grieta en la estática. Tus sinapsis aprenden de cada herida... respira y vuelve a doblar la realidad.',
       },
       {
@@ -21,7 +27,7 @@ export const DIALOGUE = {
     ],
     afterVictory: {
       speaker: 'VESPERA // ECO #07',
-      portrait: 'kael',
+      portrait: 'vespera',
       text: 'Volviste entero y ardiendo en oro astral. Hasta tu hermana sintió ese pulso dentro de la cámara de estasis.',
     },
   },
@@ -67,17 +73,17 @@ export const DIALOGUE = {
   bossIntros: {
     warden: {
       speaker: 'VEX-04, EL RECOLECTOR',
-      portrait: 'kael',
+      portrait: 'boss',
       text: '«Tus sinapsis harán ruido bonito al apagarse.» — Kael: "Llegas tarde, hojalata; mi señal ya aprendió a morder."',
     },
     hydra: {
       speaker: 'LIRA, TEJEDORA DE RED',
-      portrait: 'kael',
+      portrait: 'boss',
       text: '«Nadie desconecta el último sueño de la ciudad.» — Kael: "Mala suerte. Hoy vine con el volumen al máximo."',
     },
     overmind: {
       speaker: 'ARCONTE SOLIS, EL FALLIDO',
-      portrait: 'kael',
+      portrait: 'boss',
       text: '«Yo abrí el abismo; ese 70% partirá tu cráneo.» — Kael: "Entonces cerraré esto antes de que mi cuerpo se entere."',
     },
   },

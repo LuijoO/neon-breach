@@ -1,4 +1,4 @@
-// Smooth follow camera with cursor look-ahead and trauma-based screen shake
+// Smooth follow camera with cursor look-ahead, trauma screen shake, and Hades bottom-HUD framing
 import { clamp, lerp } from './math.js';
 
 export class Camera {
@@ -26,15 +26,15 @@ export class Camera {
   }
 
   update(dt, targetX, targetY, aimX, aimY, roomBounds, viewWidth, viewHeight) {
-    // Fit room comfortably clear of the top Hades HUD and minimap
-    const fitX = (viewWidth - 88) / (roomBounds.width + 110);
-    const fitY = (viewHeight - 175) / (roomBounds.height + 90);
-    const desiredZoom = clamp(Math.min(fitX, fitY, 1.04), 0.7, 1.04);
+    // Fit room cleanly between compact top banner and Hades bottom HUD dock
+    const fitX = (viewWidth - 84) / (roomBounds.width + 90);
+    const fitY = (viewHeight - 170) / (roomBounds.height + 90);
+    const desiredZoom = clamp(Math.min(fitX, fitY, 1.06), 0.72, 1.06);
     this.zoom = lerp(this.zoom, desiredZoom, 1 - Math.exp(-8 * dt));
 
-    // Subtle look-ahead toward cursor (offset slightly up so room sits below top HUD)
-    const lookX = clamp((aimX - targetX) * 0.14, -85, 85);
-    const lookY = clamp((aimY - targetY) * 0.14, -58, 58) - 24;
+    // Slight positive Y offset so the room sits slightly higher, completely clear of the bottom Hades HUD
+    const lookX = clamp((aimX - targetX) * 0.14, -80, 80);
+    const lookY = clamp((aimY - targetY) * 0.14, -55, 55) + 18;
 
     const desiredX = targetX + lookX;
     const desiredY = targetY + lookY;
@@ -43,24 +43,22 @@ export class Camera {
     this.x = lerp(this.x, desiredX, followRate);
     this.y = lerp(this.y, desiredY, followRate);
 
-    // Softly keep room centered if viewport is larger than room
     const halfViewW = viewWidth / (2 * this.zoom);
     const halfViewH = viewHeight / (2 * this.zoom);
-    const pad = 90;
+    const pad = 80;
 
     if (halfViewW * 2 >= roomBounds.width + pad * 2) {
-      this.x = lerp(this.x, roomBounds.width / 2 + lookX * 0.28, followRate);
+      this.x = lerp(this.x, roomBounds.width / 2 + lookX * 0.25, followRate);
     } else {
       this.x = clamp(this.x, halfViewW - pad, roomBounds.width - halfViewW + pad);
     }
 
     if (halfViewH * 2 >= roomBounds.height + pad * 2) {
-      this.y = lerp(this.y, roomBounds.height / 2 + lookY * 0.28, followRate);
+      this.y = lerp(this.y, roomBounds.height / 2 + 16 + lookY * 0.2, followRate);
     } else {
       this.y = clamp(this.y, halfViewH - pad, roomBounds.height - halfViewH + pad);
     }
 
-    // Trauma decay (quadratic shake amplitude)
     if (this.trauma > 0) {
       this.trauma = Math.max(0, this.trauma - dt * 1.9);
       const shake = this.trauma * this.trauma;

@@ -1,6 +1,8 @@
-// UMBRAL 70 — Visual FX Manager: particles, shockwaves, Hades-style blade slash arcs, afterimages, lightning & floating text
+// UMBRAL 70 — Visual FX Manager + Zero-GC Ambient Embers Pool
+import { ROOM_W, ROOM_H, WALL_T } from '../dungeon/generator.js';
 
 const MAX_PARTICLES = 600;
+const AMBIENT_COUNT = 38;
 
 export class EffectsManager {
   constructor() {
@@ -11,6 +13,23 @@ export class EffectsManager {
     this.lightningArcs = [];
     this.floatingTexts = [];
     this.decals = [];
+    this.ambientTime = 0;
+
+    // Pre-allocated zero-GC ambient floating embers/motes pool
+    this.ambientPool = [];
+    for (let i = 0; i < AMBIENT_COUNT; i++) {
+      this.ambientPool.push({
+        x: WALL_T + Math.random() * (ROOM_W - WALL_T * 2),
+        y: WALL_T + Math.random() * (ROOM_H - WALL_T * 2),
+        vx: 10 + Math.random() * 18,
+        vy: -(12 + Math.random() * 24),
+        size: 1.5 + Math.random() * 2.4,
+        phase: Math.random() * Math.PI * 2,
+        amp: 8 + Math.random() * 16,
+        alpha: 0.25 + Math.random() * 0.5,
+        bright: i % 4 === 0,
+      });
+    }
   }
 
   clearRoomFX() {
@@ -21,6 +40,12 @@ export class EffectsManager {
     this.lightningArcs.length = 0;
     this.floatingTexts.length = 0;
     this.decals.length = 0;
+
+    for (let i = 0; i < this.ambientPool.length; i++) {
+      const m = this.ambientPool[i];
+      m.x = WALL_T + Math.random() * (ROOM_W - WALL_T * 2);
+      m.y = WALL_T + Math.random() * (ROOM_H - WALL_T * 2);
+    }
   }
 
   spawnSlashArc(x, y, angle, radius, arcWidth = 1.6, color = '#2ee6c5', flip = 1) {
@@ -32,8 +57,8 @@ export class EffectsManager {
       arcWidth,
       color,
       flip,
-      life: 0.16,
-      maxLife: 0.16,
+      life: 0.17,
+      maxLife: 0.17,
     });
   }
 
@@ -139,6 +164,22 @@ export class EffectsManager {
   }
 
   update(dt) {
+    this.ambientTime += dt;
+    const minX = WALL_T;
+    const maxX = ROOM_W - WALL_T;
+    const minY = WALL_T;
+    const maxY = ROOM_H - WALL_T;
+
+    for (let i = 0; i < this.ambientPool.length; i++) {
+      const m = this.ambientPool[i];
+      m.x += (m.vx + Math.sin(this.ambientTime * 1.4 + m.phase) * m.amp) * dt;
+      m.y += m.vy * dt;
+      if (m.x > maxX) m.x = minX;
+      else if (m.x < minX) m.x = maxX;
+      if (m.y < minY) m.y = maxY;
+      else if (m.y > maxY) m.y = minY;
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;

@@ -11,71 +11,16 @@
   <div id="game-shell">
     <canvas id="game-canvas"></canvas>
 
-    <!-- Atmospheric vignette -->
+    <!-- Atmospheric warm-dark Hades frame vignette -->
     <div class="scanline-overlay" aria-hidden="true"></div>
 
-    <!-- IN-GAME HUD -->
+    <!-- IN-GAME HUD (HADES LAYOUT: CLEAR TOP ARENA + BOTTOM VITALS & ABILITY BAR) -->
     <div id="hud" class="hidden">
-      <div class="hud-top-left">
-        <div class="stat-panel">
-          <div class="bar-row">
-            <span class="bar-label crimson">HP</span>
-            <div class="bar-track hp-track">
-              <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
-              <span id="hud-hp-text" class="bar-value">100 / 100</span>
-            </div>
-          </div>
-
-          <!-- MENTAL POTENTIAL GAUGE (15% -> 70%) -->
-          <div class="bar-row">
-            <span class="bar-label gold" title="Potencial Mental de Kael (15% a 70%)">PSI</span>
-            <div class="bar-track mental-track">
-              <div id="hud-mental-fill" class="bar-fill mental-fill"></div>
-              <span class="notch" style="left:27%"></span>
-              <span class="notch" style="left:63%"></span>
-              <span id="hud-mental-text" class="bar-value">15% · CHISPA</span>
-            </div>
-          </div>
-
-          <div class="bar-row">
-            <span class="bar-label cyan">ÉGIDA</span>
-            <div id="hud-shield-pips" class="pip-row"></div>
-          </div>
-
-          <div class="bar-row compact-row">
-            <div class="mini-block">
-              <span class="mini-label">PASO ASTRAL</span>
-              <div id="hud-dash-pips" class="pip-row"></div>
-            </div>
-            <div class="mini-block">
-              <span class="mini-label">COLAPSO [RMB/Q]</span>
-              <div class="bar-track emp-track">
-                <div id="hud-emp-fill" class="bar-fill emp-fill"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="currency-row">
-          <div class="chip credits-chip" title="Ecos (moneda del Mercader de Ceniza)">
-            <span class="chip-icon">◈</span>
-            <span id="hud-credits">0</span>
-          </div>
-          <div class="chip shards-chip" title="Fragmentos de Sinapsis (Sellos del Santuario)">
-            <span class="chip-icon">✦</span>
-            <span id="hud-shards">0</span>
-          </div>
-          <div class="chip weapon-chip">
-            <span id="hud-weapon-name">FILO ASTRAL</span>
-          </div>
-        </div>
-      </div>
-
+      <!-- Top-Center: Sector, Clear Objective & Boss Health Bar -->
       <div class="hud-top-center">
         <div id="sector-banner" class="sector-pill">SECTOR I // SUBURBIOS DE CENIZA</div>
-        <div id="room-status" class="room-status">ZONA SEGURA</div>
+        <div id="room-status" class="room-status">Objetivo: Explora las ruinas y derrota al Guardián</div>
 
-        <!-- Boss Health Bar -->
         <div id="boss-bar-container" class="boss-bar-container hidden">
           <div class="boss-header">
             <span id="boss-name" class="boss-name">VEX-04 // EL RECOLECTOR</span>
@@ -87,9 +32,10 @@
         </div>
       </div>
 
+      <!-- Top-Right: Minimap + Audio/Pause -->
       <div class="hud-top-right">
         <div class="minimap-frame">
-          <canvas id="minimap-canvas" width="164" height="124"></canvas>
+          <canvas id="minimap-canvas" width="164" height="122"></canvas>
           <div class="minimap-legend">
             <span class="leg-item"><i class="dot cyan"></i>Kael</span>
             <span class="leg-item"><i class="dot amber"></i>Mercader</span>
@@ -103,10 +49,10 @@
         </div>
       </div>
 
-      <!-- HADES-STYLE NON-BLOCKING DIALOGUE BANNER -->
+      <!-- HADES-STYLE NON-BLOCKING DIALOGUE BANNER (ABOVE BOTTOM HUD) -->
       <div id="dialogue-box" class="dialogue-box hidden">
         <div class="dialogue-portrait-frame">
-          <img src="assets/kael_portrait.jpg" alt="Kael Vance" class="dialogue-portrait" />
+          <img id="dialogue-portrait" src="assets/kael_portrait.jpg" alt="Retrato" class="dialogue-portrait" />
         </div>
         <div class="dialogue-body">
           <div id="dialogue-speaker" class="dialogue-speaker">KAEL VANCE</div>
@@ -114,20 +60,81 @@
         </div>
       </div>
 
-      <div class="hud-bottom-left">
-        <div id="hud-mods-bar" class="mods-bar"></div>
+      <!-- Interact Prompt & Toasts -->
+      <div class="hud-prompt-stack">
+        <div id="interact-prompt" class="interact-prompt hidden">Pulsa <kbd>E</kbd> para interactuar</div>
+        <div id="toast-banner" class="toast-banner hidden"></div>
       </div>
 
-      <div class="hud-bottom-center">
-        <div id="interact-prompt" class="interact-prompt hidden">
-          Pulsa <kbd>E</kbd> para interactuar
+      <!-- BOTTOM HADES DOCK: VITALS + SKILL SLOTS + ACTIVE BOONS -->
+      <div class="hud-bottom-dock">
+        <div class="hud-vitals-card">
+          <div id="hud-mini-portrait-frame" class="mini-portrait-frame">
+            <img src="assets/kael_portrait.jpg" alt="Kael" class="mini-portrait" />
+          </div>
+
+          <div class="vitals-bars">
+            <div class="bar-row">
+              <span class="bar-label crimson">HP</span>
+              <div class="bar-track hp-track">
+                <div id="hud-hp-fill" class="bar-fill hp-fill"></div>
+                <span id="hud-hp-text" class="bar-value">100 / 100</span>
+              </div>
+              <div id="hud-shield-pips" class="pip-row shield-inline" title="Égida (Escudo recargable por sala)"></div>
+            </div>
+
+            <div class="bar-row">
+              <span class="bar-label gold" title="Potencial Mental de Kael (15% → 70%)">PSI</span>
+              <div class="bar-track mental-track">
+                <div id="hud-mental-fill" class="bar-fill mental-fill"></div>
+                <span class="notch" style="left:27%"></span>
+                <span class="notch" style="left:63%"></span>
+                <span id="hud-mental-text" class="bar-value">15% · CHISPA</span>
+              </div>
+            </div>
+
+            <div class="vitals-footer">
+              <span id="hud-mental-hint" class="mental-hint">Próx. 30%: +15% Daño y Sello Rúnico</span>
+              <div class="currency-inline">
+                <span class="inline-chip gold" title="Ecos (Mercader)">◈ <b id="hud-credits">0</b></span>
+                <span class="inline-chip violet" title="Sinapsis (Santuario)">✦ <b id="hud-shards">0</b></span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div id="toast-banner" class="toast-banner hidden"></div>
+
+        <!-- 3 ICONIC HADES SKILL SLOTS WITH DIRECT RADIAL COOLDOWN -->
+        <div class="ability-bar">
+          <div class="ability-slot active-weapon-slot" title="Ataque Principal (Clic Izquierdo)">
+            <div id="skill-weapon-icon" class="skill-icon">⚔</div>
+            <div id="skill-weapon-label" class="skill-name">FILO</div>
+            <kbd class="skill-key">LMB</kbd>
+          </div>
+
+          <div id="slot-dash" class="ability-slot" title="Paso Astral — Dash invulnerable a balas (Espacio / Shift)">
+            <div class="skill-icon cyan-ico">»</div>
+            <div class="skill-name">DASH</div>
+            <span id="skill-dash-charges" class="skill-charges">2/2</span>
+            <div id="cd-dash" class="cd-overlay"></div>
+            <kbd class="skill-key">SPC</kbd>
+          </div>
+
+          <div id="slot-emp" class="ability-slot" title="Colapso Psíquico — Borra balas y aturde (Clic Derecho / Q)">
+            <div class="skill-icon violet-ico">◎</div>
+            <div class="skill-name">COLAPSO</div>
+            <span id="skill-emp-timer" class="skill-cd-num"></span>
+            <div id="cd-emp" class="cd-overlay"></div>
+            <kbd class="skill-key">RMB·Q</kbd>
+          </div>
+        </div>
+
+        <!-- Active Sinapsis / Boons pills -->
+        <div id="hud-mods-bar" class="mods-bar"></div>
       </div>
     </div>
 
-    <!-- SANCTUARY HUB / START OVERLAY (HADES STYLE) -->
-    <div id="hub-overlay" class="overlay">
+    <!-- SANCTUARY HUB / START OVERLAY (HADES ILLUSTRATED BACKDROP) -->
+    <div id="hub-overlay" class="overlay hub-sanctuary-overlay">
       <div class="hub-card">
         <header class="hub-header">
           <div class="hub-hero-row">
@@ -136,12 +143,15 @@
               <span class="portrait-caption">KAEL VANCE · 19</span>
             </div>
             <div class="title-group">
-              <div class="eyebrow">EL SANTUARIO // PROTOTIPO ROGUELITE ESTILO HADES</div>
+              <div class="eyebrow">EL SANTUARIO // ROGUELITE DE ACCIÓN PSIÓNICA</div>
               <h1 class="hades-title">UMBRAL <span>70</span></h1>
-              <p class="subtitle">Tras <em>El Silencio</em>, la humanidad apenas usa un 10% de su mente. Canaliza tu magia psiónica en las ruinas, asciende hacia el <strong>70% de potencial mental</strong> y alcanza la Cúpula del Cénit.</p>
+              <p class="subtitle">Tras <em>El Silencio</em>, la humanidad apenas usa el 10% de su mente. Canaliza tu magia en las ruinas, despierta hasta el <strong>70% de potencial mental</strong> y alcanza la Cúpula del Cénit.</p>
               <div class="sanctuary-quote">
-                <strong id="hub-quote-speaker">VESPERA // ECO #07</strong>
-                <span id="hub-quote-text"></span>
+                <img id="hub-quote-avatar" src="assets/vespera_portrait.jpg" alt="Vespera" class="quote-avatar" />
+                <div>
+                  <strong id="hub-quote-speaker">VESPERA // ECO #07</strong>
+                  <span id="hub-quote-text"></span>
+                </div>
               </div>
             </div>
           </div>
@@ -166,7 +176,7 @@
           <button class="tab-btn active" data-tab="deploy">⚔ DISCIPLINAS MÁGICAS</button>
           <button class="tab-btn" data-tab="implants">✦ SELLOS DEL SANTUARIO</button>
           <button class="tab-btn" data-tab="lore">📜 HISTORIA Y POTENCIAL 70%</button>
-          <button class="tab-btn" data-tab="controls">🎮 CONTROLES</button>
+          <button class="tab-btn" data-tab="controls">🎮 GUÍA RÁPIDA</button>
         </div>
 
         <section id="tab-deploy" class="hub-section">
@@ -187,7 +197,7 @@
         <section id="tab-implants" class="hub-section hidden">
           <div class="section-heading">
             <span>SELLOS PERMANENTES DE VESPERA</span>
-            <span class="hint-text">El Santuario preserva tus sinapsis tras cada caída</span>
+            <span class="hint-text">Se conservan para siempre tras cada incursión</span>
           </div>
           <div id="implants-grid" class="implants-grid"></div>
         </section>
@@ -196,15 +206,15 @@
           <div class="lore-grid">
             <div class="lore-card">
               <h3>EL SILENCIO Y EL SANTUARIO</h3>
-              <p>Un colapso neuro-tecnológico fundió las máquinas antiguas con la conciencia humana. Kael (19 años) sobrevive vinculado al <strong>Santuario</strong> de <strong>Vespera (Eco #07)</strong>: cada vez que cae, su conciencia es reimpresa conservando sus recuerdos y poder para despertar a su hermana de la estasis.</p>
+              <p>Un colapso neuro-tecnológico fundió las máquinas antiguas con la mente humana. <strong>Kael (19 años)</strong> sobrevive enlazado al <strong>Santuario</strong> de <strong>Vespera (Eco #07)</strong>: cada vez que cae, su conciencia es reimpresa conservando sus sinapsis para alcanzar la Cúpula del Cénit y despertar a su hermana.</p>
             </div>
             <div class="lore-card">
               <h3>ESCALA DE POTENCIAL MENTAL (15% → 70%)</h3>
               <ul class="lore-list">
-                <li><strong>15% (Chispa):</strong> Telequinesis base, Filo Astral y Paso Astral.</li>
+                <li><strong>15% (Chispa):</strong> Disciplina mágica base, Paso Astral y Colapso Psíquico.</li>
                 <li><strong>30% (Arcos Psiónicos):</strong> +15% daño mágico y sello rúnico cian.</li>
-                <li><strong>50% (Distorsión):</strong> +25% daño, +16% velocidad de cast y runa orbital gratis.</li>
-                <li><strong>70% (Estado Ascendido):</strong> Aura dorada, +45% daño, +18% crítico y Colapso Psíquico lanza 6 esquirlas guiadas.</li>
+                <li><strong>50% (Distorsión):</strong> +25% daño, +16% velocidad y runa orbital gratis.</li>
+                <li><strong>70% (Estado Ascendido):</strong> Aura dorada, +45% daño, +18% crítico y Colapso dispara 6 esquirlas guiadas.</li>
               </ul>
             </div>
           </div>
@@ -212,15 +222,12 @@
 
         <section id="tab-controls" class="hub-section hidden">
           <div class="controls-grid">
-            <div class="ctrl-item"><kbd>W A S D</kbd><span>Movimiento ágil por las ruinas</span></div>
-            <div class="ctrl-item"><kbd>RATÓN + CLIC IZQ</kbd><span>Apuntar y desatar tu disciplina mágica</span></div>
-            <div class="ctrl-item"><kbd>ESPACIO / SHIFT</kbd><span>Paso Astral (Dash invulnerable a balas)</span></div>
+            <div class="ctrl-item"><kbd>W A S D</kbd><span>Mover a Kael por la arena</span></div>
+            <div class="ctrl-item"><kbd>RATÓN + CLIC IZQ</kbd><span>Apuntar y lanzar tu magia</span></div>
+            <div class="ctrl-item"><kbd>ESPACIO / SHIFT</kbd><span>Paso Astral (esquiva balas sin recibir daño)</span></div>
             <div class="ctrl-item"><kbd>CLIC DER / Q</kbd><span>Colapso Psíquico (borra balas y aturde)</span></div>
-            <div class="ctrl-item"><kbd>E</kbd><span>Interactuar (Altar, Mercader, Portal)</span></div>
-            <div class="ctrl-item"><kbd>ESC / P</kbd><span>Pausar e inspeccionar build</span></div>
-          </div>
-          <div class="tips-box">
-            <strong>Consejo de Vespera:</strong> Con el <strong>Filo Astral</strong> tus tajos cortan proyectiles enemigos en el aire. Derrota enemigos, despeja salas y elige <strong>Sinapsis</strong> para impulsar tu medidor <strong>PSI</strong> hasta el <strong>70%</strong>.
+            <div class="ctrl-item"><kbd>E</kbd><span>Usar Altares, Mercader o Portales</span></div>
+            <div class="ctrl-item"><kbd>PUERTAS</kbd><span>Mira el icono flotante (⚔ Combate, ✦ Altar, ◈ Mercader, ☠ Jefe)</span></div>
           </div>
         </section>
       </div>
